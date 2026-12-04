@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theme import — Wait What?</title>
+  <title>Theme import — WaitWhy</title>
+  <style>
+    :root { color-scheme: dark; font-family: Georgia, "Times New Roman", serif; color: #e4ede7; background: #10191b; font-synthesis: none; text-rendering: optimizeLegibility; --surface:#172326; --rule:#344246; --mint:#79d3ae; --muted:#9fb6ae; --body:#d1dcd5; --quiet:#799189; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; }
+    .shell { max-width:1200px; margin:auto; padding:0 40px; }
+    header { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid var(--rule); color:var(--muted); font:10px/1.5 var(--mono); letter-spacing:.1em; text-transform:uppercase; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .dot { width:8px; height:8px; background:var(--mint); }
+    .flag { color:var(--quiet); text-align:right; }
+    main { padding-top:34px; padding-bottom:40px; }
+    .intro { display:flex; align-items:end; justify-content:space-between; gap:24px; margin-bottom:22px; }
+    .eyebrow,.label,.micro { color:var(--mint); font:10px/1.5 var(--mono); letter-spacing:.1em; text-transform:uppercase; }
+    h1 { margin:7px 0 0; font:700 clamp(28px,4vw,46px)/1.05 var(--mono); letter-spacing:-.07em; }
+    .lede { max-width:360px; margin:0; color:var(--muted); font-size:15px; line-height:1.55; }
+    .grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:16px; }
+    section { min-width:0; border:1px solid var(--rule); background:var(--surface); padding:19px 21px; }
+    h2 { margin:0 0 15px; color:#edf3ee; font-size:19px; line-height:1.25; }
+    .path { margin:0 0 13px; overflow-wrap:anywhere; color:var(--quiet); font:11px/1.6 var(--mono); }
+    .path strong { color:var(--muted); font-weight:400; }
+    pre { margin:0; padding:14px; overflow-x:auto; border-left:2px solid var(--mint); background:#10191b; color:var(--body); font:12px/1.75 var(--mono); }
+    .field-list { display:grid; grid-template-columns:112px minmax(0,1fr); margin:0; border-top:1px solid var(--rule); font:12px/1.6 var(--mono); }
+    .field-list dt,.field-list dd { min-width:0; margin:0; padding:9px 0; border-bottom:1px solid var(--rule); overflow-wrap:anywhere; }
+    .field-list dt { color:var(--quiet); }
+    .field-list dd { color:var(--body); }
+    .accent { color:var(--mint); }
+    .readouts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+    .readout { min-width:0; border:1px solid #3c5550; padding:17px 19px; }
+    .readout h2 { margin:8px 0 13px; }
+    .index-row { display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:12px; padding:13px 0; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); }
+    .num { color:var(--mint); font:11px var(--mono); }
+    .title { color:#edf3ee; font-size:17px; font-weight:600; }
+    .theme { color:var(--muted); font:10px/1.5 var(--mono); text-align:right; }
+    .study-title { margin:0 0 12px; color:#edf3ee; font-size:21px; }
+    .tags { display:flex; flex-wrap:wrap; gap:7px; }
+    .tag { padding:5px 8px; border:1px solid #3c5550; color:var(--muted); font:10px/1.4 var(--mono); }
+    .tag.primary { border-color:#547a69; color:var(--mint); }
+    .note { margin:15px 0 0; color:var(--quiet); font-size:13px; line-height:1.5; }
+    @media (max-width:680px) {
+      .shell { padding-right:18px; padding-left:18px; }
+      header { min-height:58px; font-size:9px; }
+      main { padding-top:24px; }
+      .intro { display:block; }
+      .lede { margin-top:11px; font-size:14px; }
+      .grid,.readouts { grid-template-columns:1fr; gap:12px; }
+      section { padding:16px; }
+  <header class="shell"><div class="brand"><span class="dot" aria-hidden="true"></span><span>Wait What? / import preview</span></div><div class="flag">Ideas source → site metadata</div></header>
+      .index-row { grid-template-columns:25px minmax(0,1fr); gap:9px; }
+      .theme { grid-column:2; text-align:left; }
+    }
+  </style>
+      <section aria-labelledby="source-title"><div class="label">01 / Ideas source</div><h2 id="source-title" lang="fr">SDK TypeScript de MCP</h2><p class="path">technical-studies/<strong>ai-tooling</strong>/typescript-mcp/README.md</p><pre><code>secondary_themes: ["Agents IA", "Model Context Protocol"]</code></pre></section>
+<body>
+  <header class="shell"><div class="brand"><span class="dot" aria-hidden="true"></span><span>WaitWhy / import preview</span></div><div class="flag">Ideas source → site metadata</div></header>
+  <main class="shell">
+    <div class="intro"><div><div class="eyebrow">Proposed theme mapping</div><h1>One source, clear themes.</h1></div><p class="lede">A small view of how Ideas frontmatter maps into imported study metadata and the two places readers see it.</p></div>
+    <div class="grid">
+      <section aria-labelledby="source-title"><div class="label">01 / Ideas source</div><h2 id="source-title">TypeScript MCP</h2><p class="path">technical-studies/<strong>ai-tooling</strong>/typescript-mcp/README.md</p><pre><code>secondary_themes: ["Agents IA", "Model Context Protocol"]</code></pre></section>
+      <section aria-labelledby="metadata-title"><div class="label">02 / Projected metadata</div><h2 id="metadata-title">Imported Markdown</h2><dl class="field-list"><dt>sourceId</dt><dd><span class="accent">typescript-mcp</span></dd><dt>primaryTheme</dt><dd><span class="accent">ai-tooling</span></dd><dt>secondaryThemes</dt><dd>["AI agents", "Model Context Protocol"]</dd></dl></section>
+    </div>
+    <div class="readouts">
+      <section class="readout" aria-labelledby="index-title"><div class="label">03 / Studies index</div><h2 id="index-title">Index row</h2><div class="index-row"><span class="num">01</span><span class="title">MCP TypeScript SDK</span><span class="theme">AI tooling</span></div><p class="note">Primary theme only; secondary themes stay off the index row.</p></section>
+      <section class="readout" aria-labelledby="heading-title"><div class="label">04 / Study page</div><h2 id="heading-title">Study heading</h2><p class="study-title">MCP TypeScript SDK</p><div class="tags" aria-label="Study themes"><span class="tag primary">AI tooling</span><span class="tag">AI agents</span><span class="tag">Model Context Protocol</span></div><p class="note">Moving the source to another primary theme changes the label, not its sourceId or URL.</p></section>
+    </div>
+  </main>
+</body>
+</html>

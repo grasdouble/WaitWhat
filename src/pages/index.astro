@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { humanizeTheme } from '../utils/themes';
+
+const studies = (await getCollection('studies')).sort((a, b) =>
+  b.data.created.localeCompare(a.data.created) || a.data.sourceId.localeCompare(b.data.sourceId),
+);
+
+---
+<SiteLayout pagefindIgnore>
+  <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  <main class="home-main shell" id="top" data-pagefind-ignore>
+    <section class="intro-frame" aria-labelledby="page-title">
+      <p class="eyebrow">Wait What? / Technical studies</p>
+      <h1 id="page-title">Wait What?</h1>
+      <p class="tagline">Tell me more</p>
+      <div class="intro-rule" aria-hidden="true"></div>
+      <div class="intro-readout"><span>TECHNICAL STUDIES</span><span>↘ &nbsp;{String(studies.length).padStart(2, '0')} ENTRIES</span></div>
+    </section>
+
+    <section class="search-section" aria-labelledby="search-heading">
+      <h2 id="search-heading">Search studies</h2>
+      <div id="search" aria-label="Search studies"></div>
+      <script is:inline src="/pagefind/pagefind-ui.js"></script>
+      <script is:inline>
+        if (window.PagefindUI) new window.PagefindUI({ element: '#search', showSubResults: false });
+      </script>
+    </section>
+
+    <section class="index-section" aria-labelledby="studies-heading">
+      <div class="section-heading">
+        <h2 id="studies-heading">Studies</h2>
+        <span class="count">{studies.length ? `01—${String(studies.length).padStart(2, '0')}` : '00 STUDIES'}</span>
+      </div>
+      <ol class="study-list">
+        {studies.map((study, index) => (
+          <li class:list={['study-row', { latest: index === 0 }]}>
+            <span class="index">{String(index + 1).padStart(2, '0')}</span>
+            <div class="study-content">
+              {index === 0 && <span class="latest-label">Latest study</span>}
+              <h3 class="study-title"><a href={`/studies/${study.data.sourceId}/`}>{study.data.title}</a></h3>
+              <p class="description">{study.data.description}</p>
+            </div>
+            <span class="category">{humanizeTheme(study.data.primaryTheme)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <footer><span>Wait What? / Technical studies</span><span>One index · {studies.length} {studies.length === 1 ? 'study' : 'studies'}</span></footer>
+  </main>
+</SiteLayout>

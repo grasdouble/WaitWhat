@@ -1,0 +1,30 @@
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
+import { glob } from 'astro/loaders';
+
+const isoDateString = z.string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }, 'Expected a valid ISO date');
+
+const sourceDate = z.union([z.date(), isoDateString]).transform((value) =>
+  (value instanceof Date ? value : new Date(`${value}T00:00:00Z`)).toISOString().slice(0, 10),
+);
+
+const studies = defineCollection({
+  loader: glob({ base: './src/content/studies', pattern: '*.md' }),
+  schema: z.object({
+    sourceId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    title: z.string().min(1),
+    description: z.string(),
+    created: sourceDate,
+    updated: sourceDate,
+    primaryTheme: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    secondaryThemes: z.array(z.string()),
+    sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
+});
+
+export const collections = { studies };

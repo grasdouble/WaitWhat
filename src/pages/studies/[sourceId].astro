@@ -1,0 +1,98 @@
+---
+import { getCollection, render } from 'astro:content';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { humanizeTheme } from '../../utils/themes';
+
+
+export async function getStaticPaths() {
+  const studies = await getCollection('studies');
+  return studies.map((study) => {
+    if (study.id !== study.data.sourceId) {
+      throw new Error(`Study sourceId "${study.data.sourceId}" must match Markdown basename "${study.id}".`);
+    }
+    return { params: { sourceId: study.data.sourceId }, props: { study } };
+  });
+}
+
+const { study } = Astro.props;
+const { Content, headings } = await render(study);
+const tableOfContents = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const hasMermaid = /^(?:`{3,}|~{3,})\s*mermaid\b/im.test(study.body!);
+
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+}
+---
+<SiteLayout title={`${study.data.title} — Wait What?`} description={study.data.description}>
+  <div class="study-layout shell" id="top">
+    {tableOfContents.length > 0 && (
+      <nav class="contents" aria-label="Study sections" data-pagefind-ignore>
+        <p class="side-label">In this study</p>
+        <ol>
+          {tableOfContents.map((heading, index) => (
+            <li><a href={`#${heading.slug}`}><span>{String(index + 1).padStart(2, '0')}</span><span>{heading.text}</span></a></li>
+          ))}
+        </ol>
+      </nav>
+    )}
+    <main class="study-main" data-pagefind-body>
+      <article class="instrument" aria-labelledby="study-title">
+        <div class="overline"><span>Technical study / {study.data.sourceId}</span><span>{humanizeTheme(study.data.primaryTheme)}</span></div>
+        <h1 id="study-title">{study.data.title}</h1>
+        <p class="study-description">{study.data.description}</p>
+        <div class="divider" aria-hidden="true"></div>
+        <div class="reading-label"><span>Reading / {study.data.sourceId}</span><span>{humanizeTheme(study.data.primaryTheme)}</span></div>
+        <dl class="study-meta">
+          <dt>Primary theme</dt><dd>{humanizeTheme(study.data.primaryTheme)}</dd>
+          <dt>Secondary themes</dt><dd>{study.data.secondaryThemes.length ? study.data.secondaryThemes.join(' · ') : 'None'}</dd>
+          <dt>Created</dt><dd><time datetime={study.data.created}>{formatDate(study.data.created)}</time></dd>
+          {study.data.updated !== study.data.created && <><dt>Updated</dt><dd><time datetime={study.data.updated}>{formatDate(study.data.updated)}</time></dd></>}
+        </dl>
+      </article>
+      <div class="study-content-body">
+        <Content />
+      </div>
+      <footer class="study-footer"><span>Wait What? / Study</span><span>{study.data.title} · {study.data.sourceId}</span></footer>
+    </main>
+  </div>
+  {hasMermaid && (
+    <script>
+      import mermaid from 'mermaid';
+
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'base',
+        themeVariables: {
+          background: '#10191b',
+          primaryColor: '#172326',
+          primaryTextColor: '#e4ede7',
+          primaryBorderColor: '#79d3ae',
+          lineColor: '#9fb6ae',
+          secondaryColor: '#213234',
+          tertiaryColor: '#172326',
+        },
+      });
+      const diagrams = document.querySelectorAll<HTMLElement>(
+        '.study-content-body pre[data-language="mermaid"], .study-content-body pre > code.language-mermaid',
+      );
+      for (const [index, diagram] of Array.from(diagrams).entries()) {
+        const pre = diagram.matches('pre') ? diagram : diagram.parentElement;
+        const code = diagram.matches('pre') ? diagram.querySelector('code') : diagram;
+        if (!pre || !code) continue;
+        try {
+          const { svg } = await mermaid.render(`waitwhat-diagram-${index}`, code.textContent ?? '');
+          const wrapper = document.createElement('div');
+          wrapper.className = 'mermaid';
+          wrapper.setAttribute('role', 'img');
+          wrapper.setAttribute('aria-label', `Diagram ${index + 1}`);
+          wrapper.innerHTML = svg;
+          pre.replaceWith(wrapper);
+        } catch {
+          // Keep the original escaped code block available when rendering fails.
+        }
+      }
+    </script>
+  )}
+</SiteLayout>
