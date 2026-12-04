@@ -8,7 +8,7 @@ primaryTheme: ai-orchestration
 secondaryThemes:
   - Deployment
   - Human review
-sourceFingerprint: 0779b258dd155073f9c161ff1071f1509fd91e0b84094b2bb3e36e1611fb2ad0
+sourceFingerprint: 3d223b5b7ae4bc330021cafe6f26758928d80e40f451c9e9de8236e491f2fb28
 ---
 
 **The benefit is not making a model answer better; it is running an AI workflow as a service**, with tracked executions, saved state, and human decisions that may come after the initial request.
@@ -53,11 +53,6 @@ flowchart TD
 The interruption preserves the draft for review; application code decides what to do with the human response.
 
 On resumption, LangGraph restarts the node containing `interrupt()`: do not put the send operation in that node before the interruption. The support system must check the approver's authorization, and sending must be idempotent: replaying the same approval must not create two messages. A checkpoint is neither business authorization nor a guarantee that an external effect runs exactly once. See [Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) and [resumption through the server API](https://docs.langchain.com/langsmith/add-human-in-the-loop).
-
-## Connections to other Ideas projects
-
-- **J.A.R.V.I.S. (Ideas project note)**: a candidate for a bounded workflow that must wait for confirmation and resume later, not a replacement for the real-time voice loop, primary memory, or permission controls. Start in the existing backend; consider a separate Agent Server only if its clients genuinely need a tracking API and independent execution. Self-hosting the server requires checking license terms and outbound traffic, even if the AI model itself runs locally.
-- **Trashoscope (Ideas project note)**: keep the draw deterministic and publication static. A model could suggest new fragments for the editorial bank; that does not justify a LangGraph server unless there is an asynchronous review or editorial workflow to track.
 
 ## Adoption criterion
 
