@@ -9,7 +9,7 @@ secondaryThemes:
   - React
   - Solid
   - Server-side rendering
-sourceFingerprint: b2d6606fea7dd23a1008a1b89c28dd91b7d2db5c905fcb5c191d1f875ddf4fe9
+sourceFingerprint: b5093759aae08fff3c54184d80bb5d4ffd778eb9d59fffce3f018bfefb2d2497
 ---
 
 **Question: when should you add TanStack Start rather than keep a SPA with TanStack Router and a separate API?** Start is worth trying for an interactive React application that also needs server-rendered HTML and UI-specific server operations. For a static site or a SPA already well served by its API, do not introduce this runtime without a concrete need.
@@ -37,8 +37,6 @@ sourceFingerprint: b2d6606fea7dd23a1008a1b89c28dd91b7d2db5c905fcb5c191d1f875ddf4
 The [hosting guide](https://tanstack.com/start/latest/docs/framework/react/guide/hosting) documents Node.js/Docker and Cloudflare Workers, among other options. These are distinct targets: validate the production build, dependencies, and cache headers on the intended host before concluding that it is portable. Treat server functions as HTTP entry points: check sessions and permissions in the handler or server middleware, and keep the documented CSRF protection if customizing `src/start.ts`.
 
 **Suggested trial:** a list with typed URL filters, a public detail page rendered on the server, and a private favorite that can be changed through `createServerFn`. Use React, Vite, and the target host, without React Server Components. Verify that public content appears in the initial HTML, a filter survives a direct link and navigation, an unauthenticated mutation is rejected, and a favorite does not leak between two sessions. Compare the same slice with the reference solution (SPA + API or the framework already in place). Keep Start only if SSR or its integrated server layer provides an observable benefit without making deployment more complex.
-
-**In this repository:** the GTA VI interactive map PoC is described in the Ideas project notes; it does not need Start because its catalog is static and progress is local. Reconsider Start if the product needs both server-rendered public detail pages and private functions, for example to synchronize progress across devices.
 
 ## Sources
 

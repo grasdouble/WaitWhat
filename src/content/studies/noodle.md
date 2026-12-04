@@ -8,14 +8,14 @@ primaryTheme: ai-orchestration
 secondaryThemes:
   - Development agents
   - Backlog management
-sourceFingerprint: a869159eb9c9d3e413ff06d0a4347fa4af22404c3be22235d87f5dc756e6773e
+sourceFingerprint: d7de6321fa23aba61908c8af5f5e9118e245c6539c066c01d76bd29db65f879c
 ---
 
 Independent study of [Noodle](https://github.com/poteto/noodle), an open-source agent orchestration framework built around skills, written in Go.
 
 ## Scope
 
-This study covers Noodle as a standalone project. It assumes no relationship with Jarvis or any other product. It does not involve installing, configuring, or modifying another project.
+This study evaluates Noodle as a standalone tool for orchestrating development agents.
 
 ## Initial assessment
 
@@ -37,14 +37,13 @@ Initial position: evaluate Noodle with a small supervised trial before consideri
 
 This initial note draws on the repository README, `INSTALL.md`, the getting-started guide, and the configuration reference, reviewed on November 9, 2026. This is a documentary review only: Noodle was not installed or run, and no claims about compatibility, security, reliability, or cost were independently verified. Repository metadata reviewed indicated Go and an MIT license; star and issue counts change over time and are not evidence of adoption.
 
+## Study notes
+
+Add dated notes here as evidence is collected. Distinguish observed behavior from documentation claims and assumptions.
+
 ## Sources
 
 - [GitHub repository](https://github.com/poteto/noodle)
 - [Installation instructions](https://raw.githubusercontent.com/poteto/noodle/main/INSTALL.md)
 - [Getting started guide](https://poteto.github.io/noodle/getting-started)
 - [Configuration reference](https://poteto.github.io/noodle/reference/configuration)
-
-## Study notes
-
-Add dated notes here as evidence is collected. Distinguish observed behavior from documentation claims and assumptions.
-

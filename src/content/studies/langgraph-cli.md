@@ -8,7 +8,7 @@ primaryTheme: ai-orchestration
 secondaryThemes:
   - Deployment
   - Human review
-sourceFingerprint: 3d223b5b7ae4bc330021cafe6f26758928d80e40f451c9e9de8236e491f2fb28
+sourceFingerprint: 84ab88bdd09ef1e1cc3d3bc8976686fc0fb68b3934d8978aa5feb3decbf56f2c
 ---
 
 **The benefit is not making a model answer better; it is running an AI workflow as a service**, with tracked executions, saved state, and human decisions that may come after the initial request.
@@ -62,7 +62,7 @@ Start with **a model call or a graph in the existing backend**. Test Agent Serve
 
 **Deployment constraint:** the official local workflow requires a LangSmith API key, separate from any model-provider key. The standalone Agent Server guide documents PostgreSQL, Redis, a license key, and outbound access for license verification and usage reporting outside isolated mode. Check these requirements, along with authentication and where traces are sent, before sending real data.
 
-Documentary review: the described capabilities come from official sources; recommendations and connections to Ideas projects remain hypotheses. No Agent Server was run for this study.
+Documentary review: the described capabilities come from official sources; the use cases and recommendations still need validation. No Agent Server was run for this study.
 
 ## Sources
 
