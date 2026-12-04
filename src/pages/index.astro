@@ -9,7 +9,7 @@ const studies = (await getCollection('studies')).sort((a, b) =>
 
 ---
 <SiteLayout pagefindIgnore>
-  <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  <link slot="head" rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
   <main class="home-main shell" id="top" data-pagefind-ignore>
     <section class="intro-frame" aria-labelledby="page-title">
       <p class="eyebrow">Wait What? / Technical studies</p>
@@ -19,13 +19,12 @@ const studies = (await getCollection('studies')).sort((a, b) =>
       <div class="intro-readout"><span>TECHNICAL STUDIES</span><span>↘ &nbsp;{String(studies.length).padStart(2, '0')} ENTRIES</span></div>
     </section>
 
-    <section class="search-section" aria-labelledby="search-heading">
+    <section class="search-section" aria-labelledby="search-heading" data-pf-theme="dark">
       <h2 id="search-heading">Search studies</h2>
-      <div id="search" aria-label="Search studies"></div>
-      <script is:inline src="/pagefind/pagefind-ui.js"></script>
-      <script is:inline>
-        if (window.PagefindUI) new window.PagefindUI({ element: '#search', showSubResults: false });
-      </script>
+      <pagefind-input placeholder="Search technical studies…"></pagefind-input>
+      <pagefind-summary></pagefind-summary>
+      <pagefind-results hide-sub-results></pagefind-results>
+      <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
     </section>
 
     <section class="index-section" aria-labelledby="studies-heading">
