@@ -56,6 +56,43 @@ function formatDate(value: string) {
       <footer class="study-footer"><span>Wait What? / Study</span><span>{study.data.title} · {study.data.sourceId}</span></footer>
     </main>
   </div>
+  <script>
+    const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('.contents a'), (link) => ({
+      link,
+      heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))!,
+    }));
+    const scroller = document.scrollingElement;
+
+    if (sections.length && scroller) {
+      const readingLine = parseFloat(getComputedStyle(sections[0].heading).scrollMarginTop) + 1;
+      let activeLink: HTMLAnchorElement | undefined;
+      let frame = 0;
+
+      const updateCurrentSection = () => {
+        frame = 0;
+        // The last heading may not reach the reading line before the page ends.
+        const atEnd = scroller.scrollTop > 0
+          && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+        const current = atEnd
+          ? sections.at(-1)
+          : sections.findLast(({ heading }) => heading.getBoundingClientRect().top <= readingLine);
+        if (current?.link === activeLink) return;
+
+        activeLink?.removeAttribute('aria-current');
+        activeLink = current?.link;
+        activeLink?.setAttribute('aria-current', 'location');
+      };
+
+      function scheduleUpdate() {
+        if (!frame) frame = requestAnimationFrame(updateCurrentSection);
+      }
+
+      window.addEventListener('scroll', scheduleUpdate, { passive: true });
+      window.addEventListener('resize', scheduleUpdate);
+      new ResizeObserver(scheduleUpdate).observe(document.body);
+      scheduleUpdate();
+    }
+  </script>
   {hasMermaid && (
     <script>
       import mermaid from 'mermaid';
