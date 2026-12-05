@@ -120,6 +120,21 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 3
 .search-section pagefind-input { --pf-font: var(--mono); }
 .search-section pagefind-summary { margin-top: 16px; }
 .search-section pagefind-results { margin-top: 12px; }
+.privacy-controls { position: fixed; z-index: 20; inset: auto 0 0; display: flex; justify-content: flex-end; width: 100%; max-width: 1400px; padding-top: 14px; padding-bottom: 14px; pointer-events: none; }
+.privacy-controls[hidden], .privacy-panel[hidden], .privacy-settings[hidden], .privacy-message[hidden] { display: none; }
+.privacy-panel { width: min(560px, 100%); padding: 21px 24px; border: 1px solid #547a69; background: #172326; box-shadow: 0 0 0 100vmax rgb(8 14 15 / 48%); pointer-events: auto; }
+.privacy-panel h2 { margin: 0 0 10px; color: #edf3ee; font: 600 20px/1.3 Georgia, 'Times New Roman', serif; }
+.privacy-panel p { margin: 0 0 10px; color: var(--body); font: 13px/1.6 Georgia, 'Times New Roman', serif; }
+.privacy-panel .privacy-message { color: var(--mint); }
+.privacy-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.privacy-button, .privacy-settings { border: 1px solid var(--mint); padding: 10px 13px; color: var(--mint); background: #10191b; font: 10px/1.4 var(--mono); letter-spacing: .04em; cursor: pointer; pointer-events: auto; }
+.privacy-button:hover, .privacy-settings:hover { color: #10191b; background: var(--mint); }
+.privacy-settings { align-self: flex-end; }
+.privacy-button:focus-visible, .privacy-settings:focus-visible { outline: 2px solid #edf3ee; outline-offset: 3px; }
+@media (max-width: 560px) {
+  .privacy-controls { padding: 10px 16px; }
+  .privacy-panel { padding: 18px; }
+}
 @media (max-width: 860px) {
   .shell { padding-right: 28px; padding-left: 28px; }
   .study-layout { grid-template-columns: 1fr; gap: 50px; padding-top: 42px; }
