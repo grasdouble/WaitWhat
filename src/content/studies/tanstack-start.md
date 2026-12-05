@@ -9,7 +9,7 @@ secondaryThemes:
   - React
   - Solid
   - Server-side rendering
-sourceFingerprint: b5093759aae08fff3c54184d80bb5d4ffd778eb9d59fffce3f018bfefb2d2497
+sourceFingerprint: 56d10a2983d70c9dda90800b9db707bcaa178ef94dc3859364c88c53402a3499
 ---
 
 **Question: when should you add TanStack Start rather than keep a SPA with TanStack Router and a separate API?** Start is worth trying for an interactive React application that also needs server-rendered HTML and UI-specific server operations. For a static site or a SPA already well served by its API, do not introduce this runtime without a concrete need.
@@ -20,7 +20,7 @@ sourceFingerprint: b5093759aae08fff3c54184d80bb5d4ffd778eb9d59fffce3f018bfefb2d2
 
 - **Typed routing and URLs.** TanStack Router provides nested routes, parameters, URL filter validation, and loaders. Start keeps this layer and adds the server plus client and server builds with Vite or Rsbuild. Typed routing alone therefore does not justify Start.
 - **Rendering on a per-route basis.** [Selective SSR](https://tanstack.com/start/latest/docs/framework/react/guide/selective-ssr) lets you render a route on the server for the initial request (the default), load only its data (`ssr: 'data-only'`), or handle that route in the browser (`ssr: false`). [Static prerendering](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering) produces HTML at build time; it does not provide a server to execute a mutation after publication.
-- **An explicit server boundary.** A [loader is isomorphic](https://tanstack.com/start/latest/docs/framework/react/guide/execution-model): it can run on the server during the initial load and in the browser during navigation. A [`createServerFn` function](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) executes only on the server and remains callable from the application. A server route is preferable for an API consumed outside the application. Types replace neither input validation nor access control on the server operation.
+- **An explicit server boundary.** A [loader is isomorphic](https://tanstack.com/start/latest/docs/framework/react/guide/execution-model): it can run on the server during the initial load and in the browser during navigation. A [function `createServerFn`](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) executes only on the server and remains callable from the application. A server route is preferable for an API consumed outside the application. Typing replaces neither input validation nor access control on the server operation.
 - **Optional caching.** [TanStack Query](https://tanstack.com/start/latest/docs/framework/react/guide/tanstack-query) is optional. It becomes useful if several routes share data or a mutation needs to invalidate their cache. For SSR, follow the per-request `QueryClient` pattern: a global instance can mix session data. Do not add an external cache if loaders are sufficient.
 
 ## Choosing among alternatives

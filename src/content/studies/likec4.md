@@ -8,12 +8,12 @@ primaryTheme: developer-tooling
 secondaryThemes:
   - Software architecture
   - Documentation as code
-sourceFingerprint: 1190e1538216c25e2054de1f4fc79006b7a3ed09473b30877a755dfe230239d6
+sourceFingerprint: 508b8025c48257e9aa376a7a9976835a5198a6fb423ab015d7870ded9a8f638d
 ---
 
 **LikeC4 is for maintaining an architecture map, not discovering it automatically.** It suits a front end, back end, or full-stack system, regardless of the application stack. Its value depends less on the technologies used than on the number of boundaries and flows the team regularly needs to explain.
 
-**Question to resolve:** Should we introduce a versioned architecture model, or are a few Markdown diagrams sufficient? This study is based on the official documentation; no local trial or load test was performed.
+**Decision to inform:** Should we introduce a versioned architecture model, or are a few Markdown diagrams sufficient? This study is based on the official documentation; no local trial or load test was performed.
 
 ## What is LikeC4 for?
 
