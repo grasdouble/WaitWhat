@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
+import StudyShare from '../../components/StudyShare.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { humanizeTheme } from '../../utils/themes';
 
@@ -18,29 +19,50 @@ const { study } = Astro.props;
 const { Content, headings } = await render(study);
 const tableOfContents = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 const hasMermaid = /^(?:`{3,}|~{3,})\s*mermaid\b/im.test(study.body!);
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+const shareProps = { title: study.data.title, url: canonicalUrl.href };
+const previewImage = new URL('/study-share.png', canonicalUrl);
 
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 }
 ---
-<SiteLayout title={`${study.data.title} — Wait What?`} description={study.data.description}>
+<SiteLayout title={`${study.data.title} — Wait What?`} description={study.data.description} canonicalUrl={canonicalUrl}>
+  <Fragment slot="head">
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Wait What?" />
+    <meta property="og:url" content={canonicalUrl.href} />
+    <meta property="og:title" content={study.data.title} />
+    <meta property="og:description" content={study.data.description} />
+    <meta property="og:image" content={previewImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Wait What? — An index of technical studies" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </Fragment>
   <div class="study-layout shell" id="top">
     {tableOfContents.length > 0 && (
-      <nav class="contents" aria-label="Study sections" data-pagefind-ignore>
-        <p class="side-label">In this study</p>
-        <ol>
-          {tableOfContents.map((heading, index) => (
-            <li><a href={`#${heading.slug}`}><span>{String(index + 1).padStart(2, '0')}</span><span>{heading.text}</span></a></li>
-          ))}
-        </ol>
-      </nav>
+      <aside class="study-sidebar" data-pagefind-ignore>
+        <nav class="contents" aria-label="Study sections">
+          <p class="side-label">In this study</p>
+          <ol>
+            {tableOfContents.map((heading, index) => (
+              <li><a href={`#${heading.slug}`}><span>{String(index + 1).padStart(2, '0')}</span><span>{heading.text}</span></a></li>
+            ))}
+          </ol>
+        </nav>
+        <StudyShare {...shareProps} placement="sidebar" />
+      </aside>
     )}
     <main class="study-main" data-pagefind-body>
       <article class="instrument" aria-labelledby="study-title">
         <div class="overline"><span>Technical study / {study.data.sourceId}</span><span>{humanizeTheme(study.data.primaryTheme)}</span></div>
         <h1 id="study-title">{study.data.title}</h1>
         <p class="study-description">{study.data.description}</p>
+        <div class:list={['study-share-header', { 'study-share-header--mobile': tableOfContents.length > 0 }]}>
+          <StudyShare {...shareProps} placement="header" />
+        </div>
         <div class="divider" aria-hidden="true"></div>
         <div class="reading-label"><span>Reading / {study.data.sourceId}</span><span>{humanizeTheme(study.data.primaryTheme)}</span></div>
         <dl class="study-meta">
@@ -53,10 +75,33 @@ function formatDate(value: string) {
       <div class="study-content-body">
         <Content />
       </div>
+      <StudyShare {...shareProps} placement="footer" />
       <footer class="study-footer"><span>Wait What? / Study</span><span>{study.data.title} · {study.data.sourceId}</span></footer>
     </main>
   </div>
   <script>
+    const sidebar = document.querySelector<HTMLElement>('.study-sidebar');
+    if (sidebar) {
+      const contents = sidebar.querySelector<HTMLElement>('.contents')!;
+      const share = sidebar.querySelector<HTMLDetailsElement>('[data-study-share]')!;
+      const summary = share.querySelector<HTMLElement>('summary')!;
+      const desktop = matchMedia('(width > 860px)');
+      const placeShare = () => {
+        if (share.open) return;
+        const goesFirst = desktop.matches && contents.scrollHeight > contents.clientHeight;
+        if (goesFirst === (sidebar.firstElementChild === share)) return;
+        const wasFocused = document.activeElement === summary;
+        if (goesFirst) sidebar.prepend(share);
+        else sidebar.append(share);
+        if (wasFocused) summary.focus({ preventScroll: true });
+      };
+      const observer = new ResizeObserver(placeShare);
+      observer.observe(contents);
+      observer.observe(contents.querySelector('ol')!);
+      desktop.addEventListener('change', placeShare);
+      share.addEventListener('toggle', placeShare);
+    }
+
     const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('.contents a'), (link) => ({
       link,
       heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))!,
