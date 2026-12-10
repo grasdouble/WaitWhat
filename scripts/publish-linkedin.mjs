@@ -9,6 +9,7 @@ const marker = '<!-- linkedin-publication-state -->';
 const maxPostLength = 3000;
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const introduction = 'There’s something new on Wait What? 👀';
+const automationNotice = '🤖 This announcement was posted automatically.';
 
 function studyLine({ sourceId, title, description }, site) {
   return [`🔎 ${title}`, description, `Read the study → ${new URL(`/studies/${sourceId}/`, site).href}`].filter(Boolean).join('\n\n');
@@ -20,7 +21,7 @@ export function formatPost(studies, site) {
     for (const tag of study.hashtags ?? []) if (!hashtags.has(tag.toLowerCase())) hashtags.set(tag.toLowerCase(), tag);
   }
   const text = `${introduction}\n\n${studies.map((study) => studyLine(study, site)).join('\n\n')}`;
-  return hashtags.size ? `${text}\n\n${[...hashtags.values()].join(' ')}` : text;
+  return `${text}${hashtags.size ? `\n\n${[...hashtags.values()].join(' ')}` : ''}\n\n${automationNotice}`;
 }
 
 function groupStudies(studies, site) {
@@ -41,7 +42,7 @@ function groupStudies(studies, site) {
       let count = tags.size;
       for (const tag of additions) candidateTagsLength += tag.length + (count++ ? 1 : 0);
       const candidateLinesLength = linesLength + (group.length ? 2 : 0) + length;
-      const total = introduction.length + 2 + candidateLinesLength + (count ? 2 + candidateTagsLength : 0);
+      const total = introduction.length + 2 + candidateLinesLength + 2 + automationNotice.length + (count ? 2 + candidateTagsLength : 0);
       if (total <= maxPostLength) {
         for (const tag of additions) tags.set(tag.toLowerCase(), tag);
         tagsLength = candidateTagsLength;

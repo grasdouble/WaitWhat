@@ -24,7 +24,7 @@ const publish = (f, studies, post = f.post, prepare = f.prepare) => publishStudi
 test('new studies are grouped into one post and existing studies are not announced', async () => {
   const f = fixture({ published: ['old'], pending: null });
   assert.deepEqual(await publish(f, [study('old', 'Updated title'), study('one', 'First study', 'First description.'), study('two', 'Second study', 'Second description.')]), ['one', 'two']);
-  assert.deepEqual(f.posts, ['There’s something new on Wait What? 👀\n\n🔎 First study\n\nFirst description.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/one/\n\n🔎 Second study\n\nSecond description.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/two/']);
+  assert.deepEqual(f.posts, ['There’s something new on Wait What? 👀\n\n🔎 First study\n\nFirst description.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/one/\n\n🔎 Second study\n\nSecond description.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/two/\n\n🤖 This announcement was posted automatically.']);
   assert.deepEqual(f.steps[0].pending.ids, ['one', 'two']);
   assert.deepEqual(f.state, { published: ['old', 'one', 'two'], pending: null });
   assert.deepEqual(await publish(f, [study('old'), study('one'), study('two')]), []);
@@ -34,14 +34,14 @@ test('new studies are grouped into one post and existing studies are not announc
 test('a single new study is announced on its own', async () => {
   const f = fixture();
   await publish(f, [study('one', 'First study', 'A useful comparison.')]);
-  assert.equal(f.posts[0], 'There’s something new on Wait What? 👀\n\n🔎 First study\n\nA useful comparison.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/one/');
+  assert.equal(f.posts[0], 'There’s something new on Wait What? 👀\n\n🔎 First study\n\nA useful comparison.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/one/\n\n🤖 This announcement was posted automatically.');
 });
 
 test('grouped posts include each hashtag once, ignoring case', async () => {
   const f = fixture();
   await publish(f, [study('one', 'First', '', ['#AI', '#CodingAgents']), study('two', 'Second', '', ['#ai', '#DeveloperTools'])]);
   assert.equal(f.posts.length, 1);
-  assert.ok(f.posts[0].endsWith('\n\n#AI #CodingAgents #DeveloperTools'));
+  assert.ok(f.posts[0].endsWith('\n\n#AI #CodingAgents #DeveloperTools\n\n🤖 This announcement was posted automatically.'));
 });
 
 test('hashtag length is included when deciding whether to split a group', async () => {
@@ -53,8 +53,8 @@ test('hashtag length is included when deciding whether to split a group', async 
   await publish(f, [first, second]);
   assert.equal(f.posts.length, 2);
   assert.ok(f.posts.every((post) => post.length <= 3000));
-  assert.ok(f.posts[0].endsWith('\n\n#AI #CodingAgents'));
-  assert.ok(f.posts[1].endsWith('\n\n#AI #DeveloperTools'));
+  assert.ok(f.posts[0].endsWith('\n\n#AI #CodingAgents\n\n🤖 This announcement was posted automatically.'));
+  assert.ok(f.posts[1].endsWith('\n\n#AI #DeveloperTools\n\n🤖 This announcement was posted automatically.'));
 });
 
 test('oversized batches are split without losing or repeating studies', async () => {
@@ -64,6 +64,16 @@ test('oversized batches are split without losing or repeating studies', async ()
   assert.equal(f.posts.length, 3);
   assert.ok(f.posts.every((post) => post.length <= 3000));
   for (const item of studies) assert.equal(f.posts.filter((post) => post.includes(`/studies/${item.sourceId}/`)).length, 1);
+});
+
+test('the automation notice counts toward the post length limit', async () => {
+  const first = study('one');
+  const second = study('two');
+  first.title += 'x'.repeat(3001 - formatPost([first, second], site).length);
+  const f = fixture();
+  await publish(f, [first, second]);
+  assert.equal(f.posts.length, 2);
+  assert.ok(f.posts.every((post) => post.length <= 3000 && post.endsWith('🤖 This announcement was posted automatically.')));
 });
 
 test('an individually oversized study fails before recording or posting anything', async () => {
@@ -87,7 +97,7 @@ test('an uncertain publication blocks retries until the state is resolved', asyn
 test('a failure in a later batch retains earlier confirmations and the pending batch', async () => {
   const f = fixture();
   let calls = 0;
-  const studies = Array.from({ length: 3 }, (_, i) => study(`study-${i}`, `${i} ${'a'.repeat(1400)}`));
+  const studies = Array.from({ length: 3 }, (_, i) => study(`study-${i}`, `${i} ${'a'.repeat(1300)}`));
   await assert.rejects(publish(f, studies, async () => { if (++calls === 2) throw new Error('connection lost'); }), /connection lost/);
   assert.deepEqual(f.state.published, ['study-0', 'study-1']);
   assert.deepEqual(f.state.pending.ids, ['study-2']);
