@@ -37,7 +37,7 @@ The workflow builds and checks the site on pushes to `main`, then deploys it to 
 
 ### Announce new studies on LinkedIn
 
-After a successful deployment, the workflow announces new studies with an introduction, their descriptions, and their hashtags when available. It groups them into a LinkedIn post, deduplicating hashtags; batches that exceed LinkedIn's post limit are split. Studies published before this integration are excluded. Updates do not generate announcements.
+After a successful deployment, the workflow announces new studies with an introduction, their descriptions, their hashtags when available, and the shared announcement image. It groups them into a LinkedIn post, deduplicating hashtags; batches that exceed LinkedIn's post limit are split. Studies published before this integration are excluded. Updates do not generate announcements.
 
 To enable announcements, add the **Share on LinkedIn** product to a [LinkedIn developer app](https://www.linkedin.com/developers/apps), authorize the personal profile with `w_member_social`, and set the repository Actions secrets `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_PERSON_URN` (in `urn:li:person:...` format). LinkedIn documents [authorization](https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow) and [retrieving the member identifier](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2). When neither secret is set, announcements are skipped; incomplete configuration fails the announcement job. Access tokens normally expire after 60 days; update the secret when renewed.
 

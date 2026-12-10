@@ -8,10 +8,10 @@ import { validHashtags } from './study-hashtags.mjs';
 const marker = '<!-- linkedin-publication-state -->';
 const maxPostLength = 3000;
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const introduction = 'There’s something new on Wait What? Here’s what I’ve been exploring:';
+const introduction = 'There’s something new on Wait What? 👀';
 
 function studyLine({ sourceId, title, description }, site) {
-  return [title, description, new URL(`/studies/${sourceId}/`, site).href].filter(Boolean).join('\n');
+  return [`🔎 ${title}`, description, `Read the study → ${new URL(`/studies/${sourceId}/`, site).href}`].filter(Boolean).join('\n\n');
 }
 
 export function formatPost(studies, site) {
@@ -61,7 +61,7 @@ function groupStudies(studies, site) {
   return groups;
 }
 
-export async function publishStudies({ studies, site, getState, setState, post }) {
+export async function publishStudies({ studies, site, getState, setState, prepare, post }) {
   const state = await getState();
   if (state.pending) {
     throw new Error('A previous LinkedIn publication has an uncertain outcome. Resolve the state issue before retrying.');
@@ -75,8 +75,9 @@ export async function publishStudies({ studies, site, getState, setState, post }
   for (const group of groups) {
     const text = formatPost(group, site);
     const ids = group.map(({ sourceId }) => sourceId);
+    const image = await prepare();
     await setState({ published: current.published, pending: { ids, text } });
-    await post(text);
+    await post(text, image);
     current = { published: [...current.published, ...ids], pending: null };
     await setState(current);
     announced.push(...ids);
@@ -124,6 +125,47 @@ async function request(url, token, options = {}) {
   return response;
 }
 
+export function linkedinPublisher(token, person) {
+  let imageBytes;
+  return {
+    prepare: async () => {
+      imageBytes ??= await readFile(path.join(root, 'public/new-studies-share.png'));
+      const response = await request('https://api.linkedin.com/v2/assets?action=registerUpload', token, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Restli-Protocol-Version': '2.0.0' },
+        body: JSON.stringify({ registerUploadRequest: {
+          owner: person,
+          recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
+          serviceRelationships: [{ identifier: 'urn:li:userGeneratedContent', relationshipType: 'OWNER' }],
+          supportedUploadMechanism: ['SYNCHRONOUS_UPLOAD'],
+        } }),
+      });
+      const { value } = await response.json();
+      const mechanism = value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest'];
+      const uploadUrl = new URL(mechanism?.uploadUrl);
+      if (uploadUrl.protocol !== 'https:' || !uploadUrl.hostname.endsWith('.linkedin.com') || uploadUrl.username || uploadUrl.password || uploadUrl.port || typeof value?.asset !== 'string') {
+        throw new Error('Invalid LinkedIn image upload response.');
+      }
+      const headers = { 'Content-Type': 'image/png' };
+      if (mechanism.headers?.['media-type-family']) headers['media-type-family'] = mechanism.headers['media-type-family'];
+      await request(uploadUrl.href, token, { method: 'PUT', headers, body: imageBytes, redirect: 'error' });
+      return value.asset;
+    },
+    post: async (text, image) => {
+      await request('https://api.linkedin.com/v2/ugcPosts', token, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Restli-Protocol-Version': '2.0.0' },
+        body: JSON.stringify({
+          author: person, lifecycleState: 'PUBLISHED',
+          specificContent: { 'com.linkedin.ugc.ShareContent': {
+            shareCommentary: { text }, shareMediaCategory: 'IMAGE',
+            media: [{ status: 'READY', media: image, description: { text: 'New on Wait What? Explore the latest technical studies.' } }],
+          } },
+          visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },
+        }),
+      });
+    },
+  };
+}
+
 export async function issueStore(repository, token) {
   const base = `https://api.github.com/repos/${repository}/issues`;
   const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
@@ -160,16 +202,7 @@ async function main() {
   const store = await issueStore(repository, githubToken);
   const ids = await publishStudies({
     studies, site: astroConfig.site, ...store,
-    post: async (text) => {
-      await request('https://api.linkedin.com/v2/ugcPosts', token, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Restli-Protocol-Version': '2.0.0' },
-        body: JSON.stringify({
-          author: person, lifecycleState: 'PUBLISHED',
-          specificContent: { 'com.linkedin.ugc.ShareContent': { shareCommentary: { text }, shareMediaCategory: 'NONE' } },
-          visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },
-        }),
-      });
-    },
+    ...linkedinPublisher(token, person),
   });
   console.log(ids.length ? `Announced studies: ${ids.join(', ')}` : 'No new studies to announce.');
 }

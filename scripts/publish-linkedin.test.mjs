@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatPost, issueStore, publishStudies } from './publish-linkedin.mjs';
+import { formatPost, issueStore, linkedinPublisher, publishStudies } from './publish-linkedin.mjs';
 
 const site = 'https://waitwhat.grasdouble.fr';
 const study = (sourceId, title = sourceId, description = '', hashtags = []) => ({ sourceId, title, description, hashtags });
@@ -14,16 +14,17 @@ function fixture(initial = { published: [], pending: null }) {
     get state() { return state; },
     getState: async () => structuredClone(state),
     setState: async (next) => { state = structuredClone(next); steps.push(structuredClone(next)); },
+    prepare: async () => 'urn:li:digitalmediaAsset:test',
     post: async (text) => { posts.push(text); },
   };
 }
 
-const publish = (f, studies, post = f.post) => publishStudies({ studies, site, getState: f.getState, setState: f.setState, post });
+const publish = (f, studies, post = f.post, prepare = f.prepare) => publishStudies({ studies, site, getState: f.getState, setState: f.setState, prepare, post });
 
 test('new studies are grouped into one post and existing studies are not announced', async () => {
   const f = fixture({ published: ['old'], pending: null });
   assert.deepEqual(await publish(f, [study('old', 'Updated title'), study('one', 'First study', 'First description.'), study('two', 'Second study', 'Second description.')]), ['one', 'two']);
-  assert.deepEqual(f.posts, ['There’s something new on Wait What? Here’s what I’ve been exploring:\n\nFirst study\nFirst description.\nhttps://waitwhat.grasdouble.fr/studies/one/\n\nSecond study\nSecond description.\nhttps://waitwhat.grasdouble.fr/studies/two/']);
+  assert.deepEqual(f.posts, ['There’s something new on Wait What? 👀\n\n🔎 First study\n\nFirst description.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/one/\n\n🔎 Second study\n\nSecond description.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/two/']);
   assert.deepEqual(f.steps[0].pending.ids, ['one', 'two']);
   assert.deepEqual(f.state, { published: ['old', 'one', 'two'], pending: null });
   assert.deepEqual(await publish(f, [study('old'), study('one'), study('two')]), []);
@@ -33,7 +34,7 @@ test('new studies are grouped into one post and existing studies are not announc
 test('a single new study is announced on its own', async () => {
   const f = fixture();
   await publish(f, [study('one', 'First study', 'A useful comparison.')]);
-  assert.equal(f.posts[0], 'There’s something new on Wait What? Here’s what I’ve been exploring:\n\nFirst study\nA useful comparison.\nhttps://waitwhat.grasdouble.fr/studies/one/');
+  assert.equal(f.posts[0], 'There’s something new on Wait What? 👀\n\n🔎 First study\n\nA useful comparison.\n\nRead the study → https://waitwhat.grasdouble.fr/studies/one/');
 });
 
 test('grouped posts include each hashtag once, ignoring case', async () => {
@@ -117,4 +118,77 @@ test('an existing state issue is used and updated', async (t) => {
   assert.deepEqual(await store.getState(), { published: ['existing', 'new'], pending: null });
   assert.equal(requests[1].method, 'PATCH');
   assert.match(requests[1].url, /\/issues\/2$/);
+});
+
+for (const studies of [[study('one')], [study('one'), study('two')]]) {
+  test(`LinkedIn uploads and attaches the image for ${studies.length} study or studies`, async (t) => {
+    const requests = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+      requests.push({ url, ...options });
+      if (url.includes('registerUpload')) return Response.json({ value: {
+        asset: 'urn:li:digitalmediaAsset:uploaded',
+        uploadMechanism: { 'com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest': {
+          uploadUrl: 'https://www.linkedin.com/dms-uploads/test', headers: { 'media-type-family': 'STILLIMAGE' },
+        } },
+      } });
+      return new Response(null, { status: 201 });
+    });
+    const f = fixture();
+    const publisher = linkedinPublisher('token', 'urn:li:person:123');
+    await publish(f, studies, publisher.post, publisher.prepare);
+    assert.equal(requests.length, 3);
+    const registration = JSON.parse(requests[0].body).registerUploadRequest;
+    assert.equal(registration.owner, 'urn:li:person:123');
+    assert.deepEqual(registration.supportedUploadMechanism, ['SYNCHRONOUS_UPLOAD']);
+    assert.equal(requests[1].method, 'PUT');
+    assert.equal(requests[1].headers['Content-Type'], 'image/png');
+    assert.equal(requests[1].headers['media-type-family'], 'STILLIMAGE');
+    assert.deepEqual([...requests[1].body.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+    const post = JSON.parse(requests[2].body);
+    const content = post.specificContent['com.linkedin.ugc.ShareContent'];
+    assert.equal(content.shareMediaCategory, 'IMAGE');
+    assert.equal(content.media[0].media, 'urn:li:digitalmediaAsset:uploaded');
+    for (const item of studies) assert.match(content.shareCommentary.text, new RegExp(`/studies/${item.sourceId}/`));
+    assert.deepEqual(f.state.published, studies.map((item) => item.sourceId));
+  });
+}
+
+test('an image upload failure does not mark a post as pending', async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (++calls === 1) return Response.json({ value: {
+      asset: 'urn:li:digitalmediaAsset:uploaded',
+      uploadMechanism: { 'com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest': { uploadUrl: 'https://api.linkedin.com/mediaUpload/test' } },
+    } });
+    return new Response(null, { status: 500 });
+  });
+  const f = fixture();
+  const publisher = linkedinPublisher('token', 'urn:li:person:123');
+  await assert.rejects(publish(f, [study('one')], publisher.post, publisher.prepare), /HTTP 500/);
+  assert.deepEqual(f.state, { published: [], pending: null });
+  assert.deepEqual(f.steps, []);
+  assert.equal(calls, 2);
+});
+
+test('no image is uploaded when there are no new studies', async () => {
+  const f = fixture({ published: ['one'], pending: null });
+  await publish(f, [study('one')], f.post, async () => { throw new Error('unexpected upload'); });
+  assert.deepEqual(f.posts, []);
+  assert.deepEqual(f.steps, []);
+});
+
+test('an untrusted upload URL never receives LinkedIn credentials', async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    return Response.json({ value: {
+      asset: 'urn:li:digitalmediaAsset:uploaded',
+      uploadMechanism: { 'com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest': { uploadUrl: 'https://example.com/upload' } },
+    } });
+  });
+  const f = fixture();
+  const publisher = linkedinPublisher('token', 'urn:li:person:123');
+  await assert.rejects(publish(f, [study('one')], publisher.post, publisher.prepare), /Invalid LinkedIn image upload response/);
+  assert.equal(calls, 1);
+  assert.deepEqual(f.steps, []);
 });
