@@ -3,9 +3,10 @@ interface Props {
   title: string;
   url: string;
   placement: 'sidebar' | 'header' | 'footer';
+  lang?: 'en' | 'fr';
 }
 
-const { title, url, placement } = Astro.props;
+const { title, url, placement, lang = 'en' } = Astro.props;
 const encodedUrl = encodeURIComponent(url);
 const encodedTitle = encodeURIComponent(title);
 const email = `mailto:?subject=${encodedTitle}&body=${encodedUrl}`;
@@ -13,12 +14,12 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`
 const linkedin = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
 const telegram = `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`;
 ---
-<details class={`study-share study-share--${placement}`} data-study-share data-title={title} data-pagefind-ignore>
+<details class={`study-share study-share--${placement}`} data-study-share data-title={title} data-lang={lang} data-pagefind-ignore>
   <summary>
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2" />
     </svg>
-    Share this study
+    {lang === 'fr' ? 'Partager cette étude' : 'Share this study'}
   </summary>
   <div class="share-panel">
     <button type="button" data-copy-link hidden>
@@ -26,14 +27,14 @@ const telegram = `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`
         <rect x="8" y="8" width="12" height="12" rx="2" />
         <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
       </svg>
-      Copy link
+      {lang === 'fr' ? 'Copier le lien' : 'Copy link'}
     </button>
     <a href={email}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="m3 7 9 6 9-6" />
       </svg>
-      Email
+      {lang === 'fr' ? 'E-mail' : 'Email'}
     </a>
     <!-- Brand marks from Simple Icons. -->
     <a href={whatsapp} target="_blank" rel="noopener noreferrer">
@@ -60,10 +61,10 @@ const telegram = `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`
         <circle cx="12" cy="12" r="1.75" />
         <circle cx="19" cy="12" r="1.75" />
       </svg>
-      More options
+      {lang === 'fr' ? 'Plus d’options' : 'More options'}
     </button>
     <p role="status" data-share-status></p>
-    <input type="url" value={url} readonly aria-label="Study link" />
+    <input type="url" value={url} readonly aria-label={lang === 'fr' ? 'Lien de l’étude' : 'Study link'} />
   </div>
 </details>
 
@@ -73,6 +74,7 @@ const telegram = `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`
     const native = share.querySelector<HTMLButtonElement>('[data-native-share]')!;
     const status = share.querySelector<HTMLElement>('[data-share-status]')!;
     const link = share.querySelector<HTMLInputElement>('input')!;
+    const language = share.dataset.lang === 'fr' ? 'fr' : 'en';
     const data = { title: share.dataset.title!, url: link.value };
 
     copy.hidden = false;
@@ -81,9 +83,11 @@ const telegram = `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`
       try {
         await navigator.clipboard.writeText(data.url);
         link.hidden = true;
-        status.textContent = 'Link copied.';
+        status.textContent = language === 'fr' ? 'Lien copié.' : 'Link copied.';
       } catch {
-        status.textContent = 'Copy the selected link manually.';
+        status.textContent = language === 'fr'
+          ? 'Copiez manuellement le lien sélectionné.'
+          : 'Copy the selected link manually.';
         link.hidden = false;
         link.focus();
         link.select();
@@ -98,7 +102,9 @@ const telegram = `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`
           await navigator.share(data);
         } catch (error) {
           if (!(error instanceof DOMException && error.name === 'AbortError')) {
-            status.textContent = 'Could not open sharing. Copy the link or choose another option.';
+            status.textContent = language === 'fr'
+              ? 'Impossible d’ouvrir le partage. Copiez le lien ou choisissez une autre option.'
+              : 'Could not open sharing. Copy the link or choose another option.';
           }
         }
       });

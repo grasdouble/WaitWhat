@@ -24,7 +24,7 @@ function args(argv) {
   }
   if (positional.length > 1 || (positional[0] && !['plan', 'apply'].includes(positional[0]))) throw new Error('Usage: node scripts/import-ideas-studies.mjs [plan|apply] [--root DIR] [--source-root DIR] [--translations FILE] [--ack-missing id,...]');
   values.command = positional[0] || 'plan';
-  if (values.command === 'apply' && !values.translations) throw new Error('apply requires --translations FILE containing reviewed English content and source fingerprints');
+  if (values.command === 'apply' && !values.translations) throw new Error('apply requires --translations FILE containing reviewed English and French content with source fingerprints');
   return values;
 }
 
@@ -119,6 +119,7 @@ async function buildPlan(root, sourceRoot) {
   }
   const registry = await readRegistry(root);
   const directory = path.join(root, 'src/content/studies');
+  const frenchDirectory = path.join(root, 'src/content/studies-fr');
   let existing = [];
   try { existing = (await fs.readdir(directory)).filter((name) => name.endsWith('.md')).map((name) => name.slice(0, -3)); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -126,6 +127,7 @@ async function buildPlan(root, sourceRoot) {
   const items = [];
   for (const study of studies) {
     const target = path.join(directory, `${study.sourceId}.md`);
+    const frenchTarget = path.join(frenchDirectory, `${study.sourceId}.md`);
     let previous;
     try {
       const text = await fs.readFile(target, 'utf8');
@@ -133,6 +135,14 @@ async function buildPlan(root, sourceRoot) {
       if (!frontmatter) throw new Error(`Existing study ${target} has no frontmatter`);
       previous = YAML.parse(frontmatter[1]);
       if (previous.sourceId !== study.sourceId) throw new Error(`Destination identity collision at ${target}`);
+    } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    let previousFrench;
+    try {
+      const text = await fs.readFile(frenchTarget, 'utf8');
+      const frontmatter = text.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/);
+      if (!frontmatter) throw new Error(`Existing French study ${frenchTarget} has no frontmatter`);
+      previousFrench = YAML.parse(frontmatter[1]);
+      if (previousFrench.sourceId !== study.sourceId) throw new Error(`French destination identity collision at ${frenchTarget}`);
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
     const previousPathFingerprint = previous && previous.primaryTheme !== study.primaryTheme
       ? (await fingerprint(path.posix.join(previous.primaryTheme, study.sourceId), study.sourcePath, study.sourceBytes, study.sourceMarkdown)).sourceFingerprint
@@ -142,13 +152,65 @@ async function buildPlan(root, sourceRoot) {
       : parentOnlyMove ? 'moved'
         : previous.primaryTheme !== study.primaryTheme ? 'changed-and-moved'
           : previous.sourceFingerprint === study.sourceFingerprint ? 'unchanged' : 'changed';
-    items.push({ sourceId: study.sourceId, primaryTheme: study.primaryTheme, status, sourceFingerprint: study.sourceFingerprint, assets: study.assets, previousFingerprint: previous?.sourceFingerprint ?? null });
+    const sourceFrenchFields = frenchMetadata(study);
+    const frenchMetadataMatches = (candidate, ignored = []) => Object.entries(sourceFrenchFields)
+      .filter(([key]) => !ignored.includes(key))
+      .every(([key, value]) => JSON.stringify(candidate[key]) === JSON.stringify(value));
+    let frenchStatus = 'missing';
+    if (previousFrench) {
+      const oldTheme = previousFrench.primaryTheme;
+      const frenchPathFingerprint = typeof oldTheme === 'string' && slugPattern.test(oldTheme) && oldTheme !== study.primaryTheme
+        ? (await fingerprint(path.posix.join(oldTheme, study.sourceId), study.sourcePath, study.sourceBytes, study.sourceMarkdown)).sourceFingerprint
+        : null;
+      const frenchParentOnlyMove = frenchPathFingerprint === previousFrench.sourceFingerprint
+        && frenchMetadataMatches(previousFrench, ['primaryTheme', 'sourceFingerprint']);
+      frenchStatus = frenchParentOnlyMove ? 'moved'
+        : previousFrench.sourceFingerprint === study.sourceFingerprint && frenchMetadataMatches(previousFrench)
+          ? 'current' : 'stale';
+    }
+    items.push({ sourceId: study.sourceId, primaryTheme: study.primaryTheme, status, sourceFingerprint: study.sourceFingerprint, assets: study.assets, previousFingerprint: previous?.sourceFingerprint ?? null, frenchStatus, previousFrenchFingerprint: previousFrench?.sourceFingerprint ?? null });
   }
   const present = new Set(studies.map(({ sourceId }) => sourceId));
   const missing = [...existingIds].filter((sourceId) => !present.has(sourceId)).sort();
   const confirmedMissing = registry.filter((sourceId) => missing.includes(sourceId));
   const returned = registry.filter((sourceId) => present.has(sourceId));
-  return { version: 1, sourceRoot, items, missing, confirmedMissing, unacknowledgedMissing: missing.filter((id) => !registry.includes(id)), returned };
+  return {
+    version: 1,
+    sourceRoot,
+    items,
+    missing,
+    confirmedMissing,
+    unacknowledgedMissing: missing.filter((id) => !registry.includes(id)),
+    returned,
+    missingFrench: items.filter((item) => item.frenchStatus === 'missing').map((item) => item.sourceId),
+    staleFrench: items.filter((item) => item.frenchStatus === 'stale').map((item) => item.sourceId),
+    movedFrench: items.filter((item) => item.frenchStatus === 'moved').map((item) => item.sourceId),
+  };
+}
+
+function frenchMetadata(study) {
+  return {
+    sourceId: study.sourceId,
+    title: study.sourceMetadata.title,
+    description: study.sourceMetadata.description,
+    created: study.sourceMetadata.created,
+    updated: study.sourceMetadata.updated,
+    primaryTheme: study.primaryTheme,
+    secondaryThemes: study.sourceMetadata.secondary_themes ?? study.sourceMetadata.secondaryThemes,
+    sourceFingerprint: study.sourceFingerprint,
+  };
+}
+
+function makeFrenchDocument(study, content) {
+  const fields = frenchMetadata(study);
+  if (typeof fields.title !== 'string' || typeof fields.description !== 'string' || !fields.created || !fields.updated
+    || !Array.isArray(fields.secondaryThemes) || fields.secondaryThemes.some((value) => typeof value !== 'string')) {
+    throw new Error(`Invalid source metadata for French study ${study.sourceId}`);
+  }
+  if (typeof content !== 'string') throw new Error(`French translation for ${study.sourceId} requires reviewed Markdown content`);
+  const yaml = YAML.stringify(fields, { lineWidth: 0 }).trimEnd();
+  const body = content.startsWith('\n') ? content : `\n\n${content}\n`;
+  return `---\n${yaml}\n---${body}`;
 }
 
 function makeDocument(study, content, englishMetadata) {
@@ -187,13 +249,23 @@ function validateTranslation(study, entry) {
 async function applyPlan(root, sourceRoot, translations, ackMissing) {
   const plan = await buildPlan(root, sourceRoot);
   const entries = Array.isArray(translations) ? translations : translations.translations;
-  if (!Array.isArray(entries)) throw new Error('Translation file must be a JSON array or {"translations": [...]}');
+  if (!Array.isArray(entries)) throw new Error('Translation file must be a JSON array or an object containing a "translations" array');
+  const frenchEntries = Array.isArray(translations) ? [] : (translations.french ?? []);
+  if (!Array.isArray(frenchEntries)) throw new Error('french must be an array');
   const metadataEntries = Array.isArray(translations) ? [] : (translations.metadataUpdates ?? []);
   if (!Array.isArray(metadataEntries)) throw new Error('metadataUpdates must be an array');
   const byId = new Map();
   for (const entry of entries) {
     if (!entry || typeof entry.sourceId !== 'string' || typeof entry.sourceFingerprint !== 'string' || byId.has(entry.sourceId)) throw new Error('Translation entries require unique sourceId and sourceFingerprint values');
     byId.set(entry.sourceId, entry);
+  }
+  const frenchById = new Map();
+  for (const entry of frenchEntries) {
+    if (!entry || typeof entry.sourceId !== 'string' || typeof entry.sourceFingerprint !== 'string' || frenchById.has(entry.sourceId)
+      || Object.keys(entry).some((key) => !['sourceId', 'sourceFingerprint', 'content'].includes(key))) {
+      throw new Error('French translation entries require unique sourceId, sourceFingerprint, and reviewed content values');
+    }
+    frenchById.set(entry.sourceId, entry);
   }
   const metadataById = new Map();
   for (const entry of metadataEntries) {
@@ -206,11 +278,11 @@ async function applyPlan(root, sourceRoot, translations, ackMissing) {
   const current = new Map((await scanSources(sourceRoot)).map((study) => [study.sourceId, study]));
   const writes = [];
   for (const item of plan.items) {
-    const metadataUpdate = metadataById.get(item.sourceId);
-    if (item.status === 'unchanged' && !metadataUpdate) continue;
     if (item.status === 'collision') throw new Error(`Destination collision for ${item.sourceId}`);
     const study = current.get(item.sourceId);
     if (!study || study.sourceFingerprint !== item.sourceFingerprint) throw new Error(`Stale source revision for ${item.sourceId}; regenerate plan and translation`);
+
+    const metadataUpdate = metadataById.get(item.sourceId);
     if (metadataUpdate) {
       if (item.status !== 'unchanged' || metadataUpdate.sourceFingerprint !== study.sourceFingerprint) throw new Error(`Metadata update requires an unchanged source and current fingerprint for ${item.sourceId}`);
       const target = path.join(root, `src/content/studies/${item.sourceId}.md`);
@@ -222,23 +294,36 @@ async function applyPlan(root, sourceRoot, translations, ackMissing) {
       const hashtags = YAML.stringify({ hashtags: metadataUpdate.hashtags }, { lineWidth: 0 }).trimEnd().replace(/\n/g, newline);
       const closing = frontmatter[0].length - 3;
       writes.push({ target, document: `${old.slice(0, closing)}${hashtags}${newline}${old.slice(closing)}` });
-      continue;
-    }
-    const entry = byId.get(item.sourceId);
-    if (item.status === 'moved' && !entry) {
-      const old = await fs.readFile(path.join(root, `src/content/studies/${item.sourceId}.md`), 'utf8');
+    } else if (item.status === 'moved') {
+      const target = path.join(root, `src/content/studies/${item.sourceId}.md`);
+      const old = await fs.readFile(target, 'utf8');
       const frontmatter = old.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/);
       if (!frontmatter) throw new Error(`Existing study ${item.sourceId} has no frontmatter`);
       const previous = YAML.parse(frontmatter[1]);
-      const body = old.slice(frontmatter[0].length);
-      writes.push({ target: path.join(root, `src/content/studies/${item.sourceId}.md`), document: makeDocument(study, body, previous) });
-      continue;
+      writes.push({ target, document: makeDocument(study, old.slice(frontmatter[0].length), previous) });
+    } else if (item.status !== 'unchanged') {
+      const entry = byId.get(item.sourceId);
+      if (!entry || entry.sourceFingerprint !== study.sourceFingerprint || typeof entry.content !== 'string') throw new Error(`Missing reviewed translation or stale fingerprint for ${item.sourceId}`);
+      validateTranslation(study, entry);
+      writes.push({ target: path.join(root, `src/content/studies/${item.sourceId}.md`), document: makeDocument(study, entry.content, entry) });
     }
-    if (!entry || entry.sourceFingerprint !== study.sourceFingerprint || typeof entry.content !== 'string') throw new Error(`Missing reviewed translation or stale fingerprint for ${item.sourceId}`);
-    validateTranslation(study, entry);
-    writes.push({ target: path.join(root, `src/content/studies/${item.sourceId}.md`), document: makeDocument(study, entry.content, entry) });
+
+    if (item.frenchStatus === 'missing' || item.frenchStatus === 'stale') {
+      const entry = frenchById.get(item.sourceId);
+      if (!entry || entry.sourceFingerprint !== study.sourceFingerprint || typeof entry.content !== 'string') {
+        throw new Error(`Missing reviewed French content or stale fingerprint for ${item.sourceId}`);
+      }
+      writes.push({ target: path.join(root, `src/content/studies-fr/${item.sourceId}.md`), document: makeFrenchDocument(study, entry.content) });
+    } else if (item.frenchStatus === 'moved') {
+      const target = path.join(root, `src/content/studies-fr/${item.sourceId}.md`);
+      const old = await fs.readFile(target, 'utf8');
+      const frontmatter = old.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/);
+      if (!frontmatter) throw new Error(`Existing French study ${item.sourceId} has no frontmatter`);
+      writes.push({ target, document: makeFrenchDocument(study, old.slice(frontmatter[0].length)) });
+    }
   }
   for (const id of byId.keys()) if (!plan.items.some((item) => item.sourceId === id && item.status !== 'unchanged')) throw new Error(`Unexpected translation entry for ${id}`);
+  for (const id of frenchById.keys()) if (!plan.items.some((item) => item.sourceId === id && ['missing', 'stale'].includes(item.frenchStatus))) throw new Error(`Unexpected French translation entry for ${id}`);
   for (const id of metadataById.keys()) if (!plan.items.some((item) => item.sourceId === id && item.status === 'unchanged')) throw new Error(`Unexpected metadata update for ${id}`);
   const ack = new Set(ackMissing);
   for (const id of ack) if (!plan.missing.includes(id)) throw new Error(`Cannot acknowledge ${id}: it is not currently missing`);

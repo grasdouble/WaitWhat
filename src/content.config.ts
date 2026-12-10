@@ -13,9 +13,7 @@ const sourceDate = z.union([z.date(), isoDateString]).transform((value) =>
   (value instanceof Date ? value : new Date(`${value}T00:00:00Z`)).toISOString().slice(0, 10),
 );
 
-const studies = defineCollection({
-  loader: glob({ base: './src/content/studies', pattern: '*.md' }),
-  schema: z.object({
+const studySchema = z.object({
     sourceId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     title: z.string().min(1),
     description: z.string(),
@@ -26,7 +24,15 @@ const studies = defineCollection({
     hashtags: z.array(z.string().regex(/^#[A-Za-z][A-Za-z0-9]{0,39}$/)).min(2).max(3)
       .refine((tags) => new Set(tags.map((tag) => tag.toLowerCase())).size === tags.length).optional(),
     sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
-  }),
 });
 
-export const collections = { studies };
+const studies = defineCollection({
+  loader: glob({ base: './src/content/studies', pattern: '*.md' }),
+  schema: studySchema,
+});
+const studiesFr = defineCollection({
+  loader: glob({ base: './src/content/studies-fr', pattern: '*.md' }),
+  schema: studySchema,
+});
+
+export const collections = { studies, studiesFr };

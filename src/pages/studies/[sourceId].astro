@@ -7,25 +7,33 @@ import { humanizeTheme } from '../../utils/themes';
 
 export async function getStaticPaths() {
   const studies = await getCollection('studies');
+  const frenchStudies = new Map((await getCollection('studiesFr')).map((study) => [study.data.sourceId, study]));
   return studies.map((study) => {
     if (study.id !== study.data.sourceId) {
       throw new Error(`Study sourceId "${study.data.sourceId}" must match Markdown basename "${study.id}".`);
     }
-    return { params: { sourceId: study.data.sourceId }, props: { study } };
+    const french = frenchStudies.get(study.data.sourceId);
+    if (!french || french.id !== study.data.sourceId || french.data.sourceFingerprint !== study.data.sourceFingerprint) {
+      throw new Error(`Missing or outdated French study: ${study.data.sourceId}`);
+    }
+    return { params: { sourceId: study.data.sourceId }, props: { study, french } };
   });
 }
 
-const { study } = Astro.props;
-const { Content, headings } = await render(study);
-const tableOfContents = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
-const hasMermaid = /^(?:`{3,}|~{3,})\s*mermaid\b/im.test(study.body!);
+const { study, french } = Astro.props;
+const englishRendered = await render(study);
+const frenchRendered = await render(french);
+const versions = [
+  { language: 'en' as const, study, ...englishRendered },
+  { language: 'fr' as const, study: french, ...frenchRendered },
+];
+const hasMermaid = versions.some(({ study: entry }) => /^(?:`{3,}|~{3,})\s*mermaid\b/im.test(entry.body!));
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
-const shareProps = { title: study.data.title, url: canonicalUrl.href };
 const previewImage = new URL('/study-share.png', canonicalUrl);
 
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+function formatDate(value: string, language: 'en' | 'fr') {
+  return new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 }
 ---
 <SiteLayout title={`${study.data.title} — Wait What?`} description={study.data.description} canonicalUrl={canonicalUrl}>
@@ -41,53 +49,107 @@ function formatDate(value: string) {
     <meta property="og:image:alt" content="Wait What? — An index of technical studies" />
     <meta name="twitter:card" content="summary_large_image" />
   </Fragment>
-  <div class="study-layout shell" id="top">
-    {tableOfContents.length > 0 && (
-      <aside class="study-sidebar" data-pagefind-ignore>
-        <nav class="contents" aria-label="Study sections">
-          <p class="side-label">In this study</p>
-          <ol>
-            {tableOfContents.map((heading, index) => (
-              <li><a href={`#${heading.slug}`}><span>{String(index + 1).padStart(2, '0')}</span><span>{heading.text}</span></a></li>
-            ))}
-          </ol>
-        </nav>
-        <StudyShare {...shareProps} placement="sidebar" />
-      </aside>
-    )}
-    <main class="study-main" data-pagefind-body>
-      <article class="instrument" aria-labelledby="study-title">
-        <div class="overline"><span>Technical study / {study.data.sourceId}</span><span>{humanizeTheme(study.data.primaryTheme)}</span></div>
-        <h1 id="study-title">{study.data.title}</h1>
-        <p class="study-description">{study.data.description}</p>
-        <div class:list={['study-share-header', { 'study-share-header--mobile': tableOfContents.length > 0 }]}>
-          <StudyShare {...shareProps} placement="header" />
-        </div>
-        <div class="divider" aria-hidden="true"></div>
-        <div class="reading-label"><span>Reading / {study.data.sourceId}</span><span>{humanizeTheme(study.data.primaryTheme)}</span></div>
-        <dl class="study-meta">
-          <dt>Primary theme</dt><dd>{humanizeTheme(study.data.primaryTheme)}</dd>
-          <dt>Secondary themes</dt><dd>{study.data.secondaryThemes.length ? study.data.secondaryThemes.join(' · ') : 'None'}</dd>
-          <dt>Created</dt><dd><time datetime={study.data.created}>{formatDate(study.data.created)}</time></dd>
-          {study.data.updated !== study.data.created && <><dt>Updated</dt><dd><time datetime={study.data.updated}>{formatDate(study.data.updated)}</time></dd></>}
-        </dl>
-      </article>
-      <div class="study-content-body">
-        <Content />
+  <div data-pagefind-body>
+  {versions.map(({ language, study: entry, Content, headings }) => {
+    const tableOfContents = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+    const shareProps = { title: entry.data.title, url: canonicalUrl.href, lang: language };
+    const prefix = language === 'fr' ? 'fr-' : '';
+    return (
+      <div class="study-layout shell" data-lang={language} data-study-version={language} data-study-title={entry.data.title} data-study-description={entry.data.description}>
+        {tableOfContents.length > 0 && (
+          <aside class="study-sidebar" data-pagefind-ignore>
+            <nav class="contents" aria-label={language === 'fr' ? 'Sections de l’étude' : 'Study sections'}>
+              <p class="side-label">{language === 'fr' ? 'Dans cette étude' : 'In this study'}</p>
+              <ol>
+                {tableOfContents.map((heading, index) => (
+                  <li><a href={`#${prefix}${heading.slug}`}><span>{String(index + 1).padStart(2, '0')}</span><span>{heading.text}</span></a></li>
+                ))}
+              </ol>
+            </nav>
+            <StudyShare {...shareProps} placement="sidebar" />
+          </aside>
+        )}
+        <main class="study-main">
+          <article class="instrument" aria-labelledby={`study-title-${language}`}>
+            <div class="overline"><span>{language === 'fr' ? 'Étude technique' : 'Technical study'} / {entry.data.sourceId}</span><span>{humanizeTheme(entry.data.primaryTheme, language)}</span></div>
+            <h1 id={`study-title-${language}`} data-pagefind-meta="title">{entry.data.title}</h1>
+            <p class="study-description">{entry.data.description}</p>
+            <div class:list={['study-share-header', { 'study-share-header--mobile': tableOfContents.length > 0 }]}>
+              <StudyShare {...shareProps} placement="header" />
+            </div>
+            <div class="divider" aria-hidden="true"></div>
+            <div class="reading-label"><span>{language === 'fr' ? 'Lecture' : 'Reading'} / {entry.data.sourceId}</span><span>{humanizeTheme(entry.data.primaryTheme, language)}</span></div>
+            <dl class="study-meta">
+              <dt>{language === 'fr' ? 'Thème principal' : 'Primary theme'}</dt><dd>{humanizeTheme(entry.data.primaryTheme, language)}</dd>
+              <dt>{language === 'fr' ? 'Thèmes secondaires' : 'Secondary themes'}</dt><dd>{entry.data.secondaryThemes.length ? entry.data.secondaryThemes.join(' · ') : (language === 'fr' ? 'Aucun' : 'None')}</dd>
+              <dt>{language === 'fr' ? 'Création' : 'Created'}</dt><dd><time datetime={entry.data.created}>{formatDate(entry.data.created, language)}</time></dd>
+              {entry.data.updated !== entry.data.created && <><dt>{language === 'fr' ? 'Mise à jour' : 'Updated'}</dt><dd><time datetime={entry.data.updated}>{formatDate(entry.data.updated, language)}</time></dd></>}
+            </dl>
+          </article>
+          <div class="study-content-body">
+            <Content />
+          </div>
+          <StudyShare {...shareProps} placement="footer" />
+          <footer class="study-footer"><span>Wait What? / {language === 'fr' ? 'Étude' : 'Study'}</span><span>{entry.data.title} · {entry.data.sourceId}</span></footer>
+        </main>
       </div>
-      <StudyShare {...shareProps} placement="footer" />
-      <footer class="study-footer"><span>Wait What? / Study</span><span>{study.data.title} · {study.data.sourceId}</span></footer>
-    </main>
+    );
+  })}
   </div>
   <script>
-    const sidebar = document.querySelector<HTMLElement>('.study-sidebar');
-    if (sidebar) {
+    const frenchBody = document.querySelector<HTMLElement>('[data-study-version="fr"] .study-content-body');
+    if (frenchBody) {
+      const ids = new Set<string>();
+      for (const element of frenchBody.querySelectorAll<HTMLElement>('[id]')) {
+        ids.add(element.id);
+        element.id = `fr-${element.id}`;
+      }
+      for (const link of frenchBody.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+        const id = decodeURIComponent(link.hash.slice(1));
+        if (ids.has(id)) link.hash = `fr-${id}`;
+      }
+    }
+
+    const alignAnchor = () => {
+      if (!location.hash) return;
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const oldVersion = target?.closest<HTMLElement>('[data-study-version]');
+      const language = document.documentElement.dataset.language;
+      const newVersion = document.querySelector<HTMLElement>(`[data-study-version="${language}"]`);
+      if (!target || !oldVersion || !newVersion || oldVersion === newVersion) return;
+      const oldHeadings = Array.from(oldVersion.querySelectorAll<HTMLElement>('.study-content-body h2, .study-content-body h3'));
+      const newHeadings = Array.from(newVersion.querySelectorAll<HTMLElement>('.study-content-body h2, .study-content-body h3'));
+      const index = oldHeadings.indexOf(target);
+      if (index < 0 || oldHeadings.length !== newHeadings.length || target.tagName !== newHeadings[index]?.tagName) return;
+      const next = newHeadings[index];
+      history.replaceState(history.state, '', `#${encodeURIComponent(next.id)}`);
+      next.scrollIntoView();
+    };
+    alignAnchor();
+    window.addEventListener('waitwhat:languagechange', alignAnchor);
+    if (location.hash.startsWith('#fr-') && document.documentElement.dataset.language === 'fr') {
+      requestAnimationFrame(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView());
+    }
+
+    const updateDocument = () => {
+      const language = document.documentElement.dataset.language;
+      const version = document.querySelector<HTMLElement>(`[data-study-version="${language}"]`);
+      if (!version) return;
+      document.title = `${version.dataset.studyTitle} — Wait What?`;
+      document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute('content', version.dataset.studyDescription ?? '');
+    };
+    updateDocument();
+    window.addEventListener('waitwhat:languagechange', updateDocument);
+
+    for (const version of document.querySelectorAll<HTMLElement>('[data-study-version]')) {
+      const sidebar = version.querySelector<HTMLElement>('.study-sidebar');
+      if (!sidebar) continue;
       const contents = sidebar.querySelector<HTMLElement>('.contents')!;
       const share = sidebar.querySelector<HTMLDetailsElement>('[data-study-share]')!;
       const summary = share.querySelector<HTMLElement>('summary')!;
       const desktop = matchMedia('(width > 860px)');
       const placeShare = () => {
-        if (share.open) return;
+        if (share.open || version.dataset.studyVersion !== document.documentElement.dataset.language) return;
         const goesFirst = desktop.matches && contents.scrollHeight > contents.clientHeight;
         if (goesFirst === (sidebar.firstElementChild === share)) return;
         const wasFocused = document.activeElement === summary;
@@ -100,40 +162,31 @@ function formatDate(value: string) {
       observer.observe(contents.querySelector('ol')!);
       desktop.addEventListener('change', placeShare);
       share.addEventListener('toggle', placeShare);
-    }
+      window.addEventListener('waitwhat:languagechange', placeShare);
 
-    const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('.contents a'), (link) => ({
-      link,
-      heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))!,
-    }));
-    const scroller = document.scrollingElement;
-
-    if (sections.length && scroller) {
-      const readingLine = parseFloat(getComputedStyle(sections[0].heading).scrollMarginTop) + 1;
+      const sections = Array.from(contents.querySelectorAll<HTMLAnchorElement>('a'), (link) => ({
+        link,
+        heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))!,
+      }));
+      const scroller = document.scrollingElement;
+      if (!sections.length || !scroller) continue;
       let activeLink: HTMLAnchorElement | undefined;
       let frame = 0;
-
       const updateCurrentSection = () => {
         frame = 0;
-        // The last heading may not reach the reading line before the page ends.
-        const atEnd = scroller.scrollTop > 0
-          && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
-        const current = atEnd
-          ? sections.at(-1)
-          : sections.findLast(({ heading }) => heading.getBoundingClientRect().top <= readingLine);
+        if (version.dataset.studyVersion !== document.documentElement.dataset.language) return;
+        const readingLine = parseFloat(getComputedStyle(sections[0].heading).scrollMarginTop) + 1;
+        const atEnd = scroller.scrollTop > 0 && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+        const current = atEnd ? sections.at(-1) : sections.findLast(({ heading }) => heading.getBoundingClientRect().top <= readingLine);
         if (current?.link === activeLink) return;
-
         activeLink?.removeAttribute('aria-current');
         activeLink = current?.link;
         activeLink?.setAttribute('aria-current', 'location');
       };
-
-      function scheduleUpdate() {
-        if (!frame) frame = requestAnimationFrame(updateCurrentSection);
-      }
-
+      const scheduleUpdate = () => { if (!frame) frame = requestAnimationFrame(updateCurrentSection); };
       window.addEventListener('scroll', scheduleUpdate, { passive: true });
       window.addEventListener('resize', scheduleUpdate);
+      window.addEventListener('waitwhat:languagechange', scheduleUpdate);
       new ResizeObserver(scheduleUpdate).observe(document.body);
       scheduleUpdate();
     }
@@ -156,25 +209,35 @@ function formatDate(value: string) {
           tertiaryColor: '#172326',
         },
       });
-      const diagrams = document.querySelectorAll<HTMLElement>(
-        '.study-content-body pre[data-language="mermaid"], .study-content-body pre > code.language-mermaid',
-      );
-      for (const [index, diagram] of Array.from(diagrams).entries()) {
-        const pre = diagram.matches('pre') ? diagram : diagram.parentElement;
-        const code = diagram.matches('pre') ? diagram.querySelector('code') : diagram;
-        if (!pre || !code) continue;
-        try {
-          const { svg } = await mermaid.render(`waitwhat-diagram-${index}`, code.textContent ?? '');
-          const wrapper = document.createElement('div');
-          wrapper.className = 'mermaid';
-          wrapper.setAttribute('role', 'img');
-          wrapper.setAttribute('aria-label', `Diagram ${index + 1}`);
-          wrapper.innerHTML = svg;
-          pre.replaceWith(wrapper);
-        } catch {
-          // Keep the original escaped code block available when rendering fails.
+      let nextDiagram = 0;
+      const renderDiagrams = async () => {
+        const language = document.documentElement.dataset.language;
+        const version = document.querySelector<HTMLElement>(`[data-study-version="${language}"]`);
+        if (!version) return;
+        const diagrams = version.querySelectorAll<HTMLElement>(
+          '.study-content-body pre[data-language="mermaid"], .study-content-body pre > code.language-mermaid',
+        );
+        for (const diagram of diagrams) {
+          const pre = diagram.matches('pre') ? diagram : diagram.parentElement;
+          const code = diagram.matches('pre') ? diagram.querySelector('code') : diagram;
+          if (!pre || !code || pre.dataset.mermaidRendering) continue;
+          pre.dataset.mermaidRendering = 'true';
+          const index = ++nextDiagram;
+          try {
+            const { svg } = await mermaid.render(`waitwhat-diagram-${index}`, code.textContent ?? '');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'mermaid';
+            wrapper.setAttribute('role', 'img');
+            wrapper.setAttribute('aria-label', `${language === 'fr' ? 'Diagramme' : 'Diagram'} ${index}`);
+            wrapper.innerHTML = svg;
+            pre.replaceWith(wrapper);
+          } catch {
+            // Keep the original escaped code block available when rendering fails.
+          }
         }
-      }
+      };
+      window.addEventListener('waitwhat:languagechange', renderDiagrams);
+      renderDiagrams();
     </script>
   )}
 </SiteLayout>

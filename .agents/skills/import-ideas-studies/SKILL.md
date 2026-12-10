@@ -9,12 +9,12 @@ Run this skill only after an explicit user request. This is the only workflow au
 
 ## Scope and rules
 
-- Translate the complete source into clear English while preserving technical meaning, headings (except the duplicate top-level h1), Markdown code, tables, links, and Mermaid syntax. Keep intra-study links and update fragment targets to match translated heading slugs. Links to other imported studies must use the canonical `/studies/{sourceId}/` route. For out-of-scope Ideas project notes, retain the project name as plain text and identify it as an Ideas note unless an actual public target is known and verified; do not retain dead relative paths. Avoid describing Ideas as “this repository.” Translate human-readable diagram labels where appropriate, but never identifiers, syntax, or proper nouns. Do not invent claims or omit caveats. Preserve source `created` and `updated` values.
-- Identity and destination filename come from the source folder basename: `src/content/studies/{sourceId}.md`. Moving a source folder to another primary-theme directory updates `primaryTheme`, not identity or public URL.
-- Site frontmatter title is rendered as the page's sole h1. Omit the source body's duplicate first-level heading; retain all subsequent authored headings. Preserve code fences and table structure exactly apart from prose/labels that require translation.
-- Do not overwrite an existing English body when source is unchanged. For changed sources, use the diff against the prior French source when available and preserve the existing English wording outside source deltas where practicable. Parent-only moves must preserve the entire English body unchanged.
-- Missing source folders are reports, not deletion instructions. Do not remove destination pages. Acknowledgment is allowed only after the user confirms a specific currently-missing ID; the versioned registry stores confirmed IDs only while absent. If an ID returns, synchronize it and let the helper clear its registry entry. Never infer publish state from the registry.
-- Fingerprints cover source-relative primary-theme/study path, source bytes, and referenced existing local assets. A source change while translating invalidates the translation; regenerate and review it rather than applying stale content.
+- Translate the complete source into clear English, preserving technical meaning, headings (except the duplicate top-level h1), Markdown code, tables, links, and Mermaid syntax. Keep intra-study links and update fragment targets to match translated heading slugs. Links to other imported studies must use the canonical `/studies/{sourceId}/` route. For out-of-scope Ideas project notes, retain the project name as plain text and identify it as an Ideas note unless an actual public target is known and verified; do not retain dead relative paths. Avoid describing Ideas as “this repository.” Translate human-readable diagram labels where appropriate, but never identifiers, syntax, or proper nouns. Do not invent claims or omit caveats. Preserve source `created` and `updated` values.
+- Every source study has a reviewed French counterpart at `src/content/studies-fr/{sourceId}.md`, paired by the source folder basename and carrying the same current `sourceFingerprint` as its English counterpart. French title, description, dates, themes, primary theme, identity, and fingerprint come from the source metadata; French Markdown body comes only from reviewed input. Do not blindly copy raw source links: review and correct links and fragments in the French body too.
+- Site frontmatter title is rendered as the page's sole h1. Both English and French `content` values are Markdown bodies only: omit frontmatter and the duplicate first-level heading, retaining subsequent authored headings. Preserve code fences and table structure exactly apart from prose/labels that require translation.
+- Do not overwrite an existing English body when source is unchanged. Backfilling or updating French alone must leave English bytes untouched. For changed sources, use the diff against the prior French source when available and preserve existing English wording outside source deltas where practicable. Parent-only moves preserve both bodies and update metadata only when the fingerprints prove that the source content did not change.
+- Missing source folders are reports, not deletion instructions. Do not remove destination pages. Acknowledgment is allowed only after the user confirms a specific currently-missing ID; the versioned registry stores confirmed IDs only while absent. If an ID returns, synchronize it and let the helper clear its registry entry. Never infer publish state from the registry; do not update a French snapshot for a missing source.
+- Fingerprints cover source-relative primary-theme/study path, source bytes, and referenced existing local assets. A source change while translating invalidates both translations; regenerate and review them rather than applying stale content. New/changed sources cannot be applied without reviewed English and French input, and missing/stale French snapshots cannot be silently skipped.
 
 ## Workflow
 
@@ -24,9 +24,9 @@ Run this skill only after an explicit user request. This is the only workflow au
    node scripts/import-ideas-studies.mjs plan --root .
    ```
 
-   The default is `plan`. Review `new`, `changed`, `changed-and-moved`, `moved`, `unchanged`, `missing`, `confirmedMissing`, `unacknowledgedMissing`, and `returned`. Resolve all source-ID/destination collisions before any apply. A moved-only item needs no translation input; the helper updates its metadata while retaining the body.
+   The default is `plan`. Review English statuses (`new`, `changed`, `changed-and-moved`, `moved`, `unchanged`, `collision`) and source reports (`missing`, `confirmedMissing`, `unacknowledgedMissing`, `returned`). Also review `missingFrench`, `staleFrench`, and `movedFrench`, plus each item's `frenchStatus`: `missing` and `stale` need reviewed French input; `current` needs none; a fingerprint-proven parent-only `moved` snapshot is updated automatically while preserving its body. Resolve all source-ID/destination collisions before any apply. A moved-only English item needs no translation input unless its French counterpart is missing or stale.
 
-2. Read every source README corresponding to `new`, `changed`, or `changed-and-moved`. Translate each into English, following the rules above. Do not ask the helper or another tool to auto-translate. Build a reviewed JSON file outside the repository or remove it after use:
+2. Read every source README corresponding to `new`, `changed`, or `changed-and-moved`, translate it into English, and provide reviewed French Markdown for every item listed in `missingFrench` or `staleFrench` (including unchanged English studies being backfilled). Do not ask the helper or another tool to auto-translate. Build a reviewed JSON file outside the repository or remove it after use:
 
    ```json
    {
@@ -41,21 +41,28 @@ Run this skill only after an explicit user request. This is the only workflow au
          "content": "English Markdown body, without frontmatter or duplicate first-level title"
        }
      ],
+     "french": [
+       {
+         "sourceId": "example",
+         "sourceFingerprint": "<same exact current SHA256 from the plan>",
+         "content": "French Markdown body, without frontmatter or duplicate first-level title"
+       }
+     ],
      "metadataUpdates": []
    }
    ```
 
-   Include one entry for each item requiring translation; do not include unchanged or moved-only items. Translate `title`, `description`, and every `secondary_themes` string into English, preserving the list's length and order; an empty source list becomes `[]`. Keep exact source wording in code, URLs, identifiers, and proper nouns. Review the diff for every translated page.
+   Include one English entry for each `new`, `changed`, or `changed-and-moved` item; do not include unchanged or moved-only English items. Include one French entry only for each `missingFrench` or `staleFrench` item. The French `content` must be user-reviewed Markdown and must exclude both frontmatter and the duplicate source h1; frontmatter is generated from source metadata. Thus backfilling 14 unchanged English studies uses `"translations": []` and exactly 14 objects in `"french"`, each containing its plan `sourceId`, exact current `sourceFingerprint`, and reviewed French `content`; no English wording is requested or rewritten. Supply no entry for `current` or `movedFrench` items. Translate English `title`, `description`, and every `secondary_themes` string, preserving list length and order; an empty source list becomes `[]`. Keep exact source wording in code, URLs, identifiers, and proper nouns. Review every English and French body and its links.
 
-   Choose 2–3 distinct, relevant English hashtags for each translated study, including the `#` prefix and only ASCII letters and digits. Do not promise increased reach. Existing studies may omit hashtags. Only when the user explicitly requests a targeted update, add an entry to `metadataUpdates` with `sourceId`, its unchanged `sourceFingerprint`, and `hashtags`; the helper adds them without changing the existing body or other metadata. Never include a study that already has hashtags in `metadataUpdates`.
+   Choose 2–3 distinct, relevant English hashtags for each new English translation, including the `#` prefix and only ASCII letters and digits. Do not promise increased reach. Existing studies may omit hashtags. Only when the user explicitly requests a targeted update, add an entry to `metadataUpdates` with `sourceId`, its unchanged `sourceFingerprint`, and `hashtags`; the helper adds them without changing the existing body or other metadata. Never include a study that already has hashtags in `metadataUpdates`.
 
-3. Apply only the reviewed translation inputs. This is the only command that writes snapshots or the missing registry:
+3. Apply only the reviewed translation inputs. This is the only command that writes study snapshots or the missing registry:
 
    ```sh
    node scripts/import-ideas-studies.mjs apply --root . --translations /path/to/reviewed-translations.json
    ```
 
-   For an explicitly user-confirmed missing ID, add `--ack-missing id` (comma-separated IDs are accepted). The helper recomputes source fingerprints and rejects stale revisions, collisions, incomplete/extra translation entries, invalid theme counts, and acknowledgments for IDs that are not currently missing before writing. Review resulting study diffs; do not use Git write commands.
+   For an explicitly user-confirmed missing ID, add `--ack-missing id` (comma-separated IDs are accepted). Before writing, the helper recomputes source fingerprints and rejects stale revisions, identity/destination collisions, incomplete or extra English/French entries, invalid theme counts, and acknowledgments for IDs that are not currently missing. It writes no portion of an incomplete batch. French metadata is generated from the source, not accepted from the input. Review resulting study diffs; do not use Git write commands.
 
 4. Deterministic tooling tests:
 

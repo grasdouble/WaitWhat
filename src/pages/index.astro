@@ -3,49 +3,65 @@ import { getCollection } from 'astro:content';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { humanizeTheme } from '../utils/themes';
 
-const studies = (await getCollection('studies')).sort((a, b) =>
+const englishStudies = (await getCollection('studies')).sort((a, b) =>
   b.data.created.localeCompare(a.data.created) || a.data.sourceId.localeCompare(b.data.sourceId),
 );
-
+const frenchStudies = new Map((await getCollection('studiesFr')).map((study) => [study.data.sourceId, study]));
+const translatedStudies = englishStudies.map((english) => {
+  const french = frenchStudies.get(english.data.sourceId);
+  if (!french || french.id !== english.data.sourceId || french.data.sourceFingerprint !== english.data.sourceFingerprint) {
+    throw new Error(`Missing or outdated French study: ${english.data.sourceId}`);
+  }
+  return french;
+});
+const versions = [
+  { language: 'en' as const, studies: englishStudies },
+  { language: 'fr' as const, studies: translatedStudies },
+];
 ---
 <SiteLayout pagefindIgnore>
-  <link slot="head" rel="stylesheet" href="/pagefind/pagefind-component-ui.css" />
+  <link slot="head" rel="stylesheet" href="/pagefind/en/pagefind-component-ui.css" />
   <main class="home-main shell" id="top" data-pagefind-ignore>
-    <section class="intro-frame" aria-labelledby="page-title">
-      <p class="eyebrow">Wait What? / Technical studies</p>
-      <h1 id="page-title">Wait What?</h1>
-      <p class="tagline">Tell me more</p>
-      <div class="intro-rule" aria-hidden="true"></div>
-      <div class="intro-readout"><span>TECHNICAL STUDIES</span><span>↘ &nbsp;{String(studies.length).padStart(2, '0')} ENTRIES</span></div>
-    </section>
+    {versions.map(({ language, studies }) => (
+      <div data-lang={language}>
+        <section class="intro-frame" aria-labelledby={`page-title-${language}`}>
+          <p class="eyebrow">Wait What? / {language === 'fr' ? 'Études techniques' : 'Technical studies'}</p>
+          <h1 id={`page-title-${language}`}>Wait What?</h1>
+          <p class="tagline">{language === 'fr' ? 'Dites-m’en plus' : 'Tell me more'}</p>
+          <div class="intro-rule" aria-hidden="true"></div>
+          <div class="intro-readout"><span>{language === 'fr' ? 'ÉTUDES TECHNIQUES' : 'TECHNICAL STUDIES'}</span><span>↘ &nbsp;{String(studies.length).padStart(2, '0')} {language === 'fr' ? 'ÉTUDES' : 'ENTRIES'}</span></div>
+        </section>
 
-    <section class="search-section" aria-labelledby="search-heading" data-pf-theme="dark">
-      <h2 id="search-heading">Search studies</h2>
-      <pagefind-input placeholder="Search technical studies…"></pagefind-input>
-      <pagefind-summary></pagefind-summary>
-      <pagefind-results hide-sub-results></pagefind-results>
-      <script is:inline type="module" src="/pagefind/pagefind-component-ui.js"></script>
-    </section>
+        <section class="search-section" aria-labelledby={`search-heading-${language}`} data-pf-theme="dark">
+          <h2 id={`search-heading-${language}`}>{language === 'fr' ? 'Rechercher des études' : 'Search studies'}</h2>
+          <pagefind-config instance={language} lang={language} bundle-path={`/pagefind/${language}/`}></pagefind-config>
+          <pagefind-input instance={language} placeholder={language === 'fr' ? 'Rechercher des études techniques…' : 'Search technical studies…'}></pagefind-input>
+          <pagefind-summary instance={language}></pagefind-summary>
+          <pagefind-results instance={language} hide-sub-results></pagefind-results>
+        </section>
 
-    <section class="index-section" aria-labelledby="studies-heading">
-      <div class="section-heading">
-        <h2 id="studies-heading">Studies</h2>
-        <span class="count">{studies.length ? `01—${String(studies.length).padStart(2, '0')}` : '00 STUDIES'}</span>
+        <section class="index-section" aria-labelledby={`studies-heading-${language}`}>
+          <div class="section-heading">
+            <h2 id={`studies-heading-${language}`}>{language === 'fr' ? 'Études' : 'Studies'}</h2>
+            <span class="count">{studies.length ? `01—${String(studies.length).padStart(2, '0')}` : (language === 'fr' ? '00 ÉTUDES' : '00 STUDIES')}</span>
+          </div>
+          <ol class="study-list">
+            {studies.map((study, index) => (
+              <li class:list={['study-row', { latest: index === 0 }]}>
+                <span class="index">{String(index + 1).padStart(2, '0')}</span>
+                <div class="study-content">
+                  {index === 0 && <span class="latest-label">{language === 'fr' ? 'Dernière étude' : 'Latest study'}</span>}
+                  <h3 class="study-title"><a href={`/studies/${study.data.sourceId}/`}>{study.data.title}</a></h3>
+                  <p class="description">{study.data.description}</p>
+                </div>
+                <span class="category">{humanizeTheme(study.data.primaryTheme, language)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <footer><span>Wait What? / {language === 'fr' ? 'Études techniques' : 'Technical studies'}</span><span>{language === 'fr' ? `Un index · ${studies.length} ${studies.length === 1 ? 'étude' : 'études'}` : `One index · ${studies.length} ${studies.length === 1 ? 'study' : 'studies'}`}</span></footer>
       </div>
-      <ol class="study-list">
-        {studies.map((study, index) => (
-          <li class:list={['study-row', { latest: index === 0 }]}>
-            <span class="index">{String(index + 1).padStart(2, '0')}</span>
-            <div class="study-content">
-              {index === 0 && <span class="latest-label">Latest study</span>}
-              <h3 class="study-title"><a href={`/studies/${study.data.sourceId}/`}>{study.data.title}</a></h3>
-              <p class="description">{study.data.description}</p>
-            </div>
-            <span class="category">{humanizeTheme(study.data.primaryTheme)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-    <footer><span>Wait What? / Technical studies</span><span>One index · {studies.length} {studies.length === 1 ? 'study' : 'studies'}</span></footer>
+    ))}
+    <script is:inline type="module" src="/pagefind/en/pagefind-component-ui.js"></script>
   </main>
 </SiteLayout>

@@ -1,6 +1,6 @@
 # Wait What?
 
-A searchable index of technical studies. Browse the newest studies, search their full text, and follow section links while reading.
+A searchable index of technical studies. Browse the newest studies, search their full text, and follow section links while reading. English and French share the same URLs; the site chooses a language from the browser and remembers a manual selection.
 
 ## Run locally
 

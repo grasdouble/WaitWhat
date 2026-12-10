@@ -16,11 +16,31 @@ const {
 } = Astro.props;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-language="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
+    <script is:inline>
+      (() => {
+        const storageKey = 'waitwhat-language';
+        let language = null;
+        try {
+          const saved = window.localStorage.getItem(storageKey);
+          if (saved === 'en' || saved === 'fr') language = saved;
+        } catch {
+          // Use the browser preference when storage is unavailable.
+        }
+        if (!language) {
+          const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
+          language = preferences
+            .map((preference) => preference.toLowerCase().split('-')[0])
+            .find((preference) => preference === 'en' || preference === 'fr') || 'en';
+        }
+        document.documentElement.lang = language;
+        document.documentElement.dataset.language = language;
+      })();
+    </script>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={canonicalUrl} />
@@ -29,22 +49,32 @@ const {
   </head>
   <body data-pagefind-ignore={pagefindIgnore ? true : undefined}>
     <header class="topbar shell">
-      <a class="brand" href="/" aria-label="Wait What? home"><span class="signal-dot" aria-hidden="true"></span>Wait What?</a>
-      <span class="topbar-note">An index of technical studies</span>
-    </header>
-    <slot />
-    <section class="privacy-controls shell" aria-label="Privacy settings" data-pagefind-ignore hidden>
-      <div class="privacy-panel" id="privacy-panel" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">Your privacy</h2>
-        <p class="privacy-message" role="status" aria-live="polite" hidden></p>
-        <p>We use Google Analytics to understand how people browse Wait What? It measures visits and page views. Analytics is optional; Google Analytics advertising features and ad storage are disabled.</p>
-        <p>You can change your choice at any time using Privacy settings.</p>
-        <div class="privacy-actions">
-          <button class="privacy-button" type="button" data-consent="accept">Accept analytics</button>
-          <button class="privacy-button" type="button" data-consent="refuse">Refuse analytics</button>
+      <a class="brand" href="/" aria-label="Wait What? home" data-aria-en="Wait What? home" data-aria-fr="Accueil Wait What ?"><span class="signal-dot" aria-hidden="true"></span>Wait What?</a>
+      <div class="topbar-tools">
+        <span class="topbar-note"><span data-lang="en">An index of technical studies</span><span data-lang="fr">Répertoire d’études techniques</span></span>
+        <div class="language-switch" role="group" aria-label="Language selection" data-aria-en="Language selection" data-aria-fr="Choix de la langue">
+          <button type="button" data-language-choice="en" aria-label="English" data-aria-en="English" data-aria-fr="Anglais" aria-pressed="true" lang="en">EN</button>
+          <button type="button" data-language-choice="fr" aria-label="French" data-aria-en="French" data-aria-fr="Français" aria-pressed="false" lang="fr">FR</button>
         </div>
       </div>
-      <button class="privacy-settings" type="button" aria-controls="privacy-panel" aria-expanded="false">Privacy settings</button>
+    </header>
+    <script>
+      import { initializeLanguage } from '../utils/language';
+      initializeLanguage();
+    </script>
+    <slot />
+    <section class="privacy-controls shell" aria-label="Privacy settings" data-aria-en="Privacy settings" data-aria-fr="Paramètres de confidentialité" data-pagefind-ignore hidden>
+      <div class="privacy-panel" id="privacy-panel" aria-labelledby="privacy-title">
+        <h2 id="privacy-title"><span data-lang="en">Your privacy</span><span data-lang="fr">Votre vie privée</span></h2>
+        <p class="privacy-message" role="status" aria-live="polite" hidden></p>
+        <p><span data-lang="en">We use Google Analytics to understand how people browse Wait What? It measures visits and page views. Analytics is optional; Google Analytics advertising features and ad storage are disabled.</span><span data-lang="fr">Nous utilisons Google Analytics pour comprendre comment les visiteurs consultent Wait What?. Cet outil mesure les visites et les pages vues. L’analytique est facultative ; les fonctionnalités publicitaires et le stockage publicitaire de Google Analytics sont désactivés.</span></p>
+        <p><span data-lang="en">You can change your choice at any time using Privacy settings.</span><span data-lang="fr">Vous pouvez modifier votre choix à tout moment dans les paramètres de confidentialité.</span></p>
+        <div class="privacy-actions">
+          <button class="privacy-button" type="button" data-consent="accept"><span data-lang="en">Accept analytics</span><span data-lang="fr">Accepter l’analytique</span></button>
+          <button class="privacy-button" type="button" data-consent="refuse"><span data-lang="en">Refuse analytics</span><span data-lang="fr">Refuser l’analytique</span></button>
+        </div>
+      </div>
+      <button class="privacy-settings" type="button" aria-controls="privacy-panel" aria-expanded="false" data-aria-en="Privacy settings" data-aria-fr="Paramètres de confidentialité"><span data-lang="en">Privacy settings</span><span data-lang="fr">Confidentialité</span></button>
     </section>
     <script is:inline>
       (() => {
@@ -56,7 +86,22 @@ const {
         const message = document.querySelector('.privacy-message');
         const settings = document.querySelector('.privacy-settings');
         let isEnabled = false;
+        const messages = {
+          en: {
+            accept: 'Your choice could not be saved. Analytics is enabled only for this page.',
+            refuse: 'Your choice could not be saved. Analytics has been stopped for this page only.',
+          },
+          fr: {
+            accept: 'Votre choix n’a pas pu être enregistré. L’analytique est activée uniquement pour cette page.',
+            refuse: 'Votre choix n’a pas pu être enregistré. L’analytique a été désactivée uniquement pour cette page.',
+          },
+        };
+        let messageKey = null;
         let analyticsScript = null;
+        const updatePrivacyMessage = () => {
+          if (messageKey && message) message.textContent = messages[document.documentElement.dataset.language === 'fr' ? 'fr' : 'en'][messageKey];
+        };
+        window.addEventListener('waitwhat:languagechange', updatePrivacyMessage);
         if (window.location.protocol !== 'https:' || window.location.hostname !== 'waitwhat.grasdouble.fr' || !controls || !panel || !message || !settings) return;
 
         const readChoice = () => {
@@ -174,14 +219,14 @@ const {
             disableAnalytics();
           }
           if (saved) {
+            messageKey = null;
             message.hidden = true;
             setPanelOpen(false);
             settings.focus();
             if (action === 'refuse' && previousChoice === 'accepted') window.location.reload();
           } else {
-            message.textContent = action === 'accept'
-              ? 'Your choice could not be saved. Analytics is enabled only for this page.'
-              : 'Your choice could not be saved. Analytics has been stopped for this page only.';
+            messageKey = action;
+            updatePrivacyMessage();
             message.hidden = false;
             setPanelOpen(true);
           }
