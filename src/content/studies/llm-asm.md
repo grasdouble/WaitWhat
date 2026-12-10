@@ -10,6 +10,10 @@ secondaryThemes:
   - UEFI
   - Assembly
 sourceFingerprint: 1f99fa7885b3b7ce2fa0a1b8a6f33b6c365a8c4532462d469c63848e3910354e
+hashtags:
+  - "#LLM"
+  - "#GPU"
+  - "#LocalAI"
 ---
 
 ## Question and decision

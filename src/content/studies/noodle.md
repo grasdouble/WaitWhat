@@ -9,6 +9,10 @@ secondaryThemes:
   - Development agents
   - Backlog management
 sourceFingerprint: d7de6321fa23aba61908c8af5f5e9118e245c6539c066c01d76bd29db65f879c
+hashtags:
+  - "#AIAgents"
+  - "#AIOrchestration"
+  - "#DeveloperTools"
 ---
 
 Independent study of [Noodle](https://github.com/poteto/noodle), an open-source agent orchestration framework built around skills, written in Go.

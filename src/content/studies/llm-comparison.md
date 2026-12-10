@@ -9,6 +9,10 @@ secondaryThemes:
   - Coding assistants
   - Model evaluation
 sourceFingerprint: 893f3a5764424f63c82f4e5e67e8630116b5bf591f55d31e80b9138fff3b1c85
+hashtags:
+  - "#LLM"
+  - "#GenerativeAI"
+  - "#AI"
 ---
 
 **Question:** Which API should you choose among **OpenAI, Anthropic, Google, and Mistral** for software development, reasoning, or document analysis? This December 2026 snapshot compares their hosted offerings and examines when self-hosting Mistral is worth trying. Data on **Qwen (Alibaba), Kimi (Moonshot AI), and DeepSeek** is included [in the appendix](#appendix-qwen-kimi-and-deepseek).

@@ -9,6 +9,10 @@ secondaryThemes:
   - Development agents
   - Software verification
 sourceFingerprint: 2955a04cea93f11c55a2707444dda9d6385e33609305131513a2f5f9e170dad6
+hashtags:
+  - "#CodingAgents"
+  - "#DeveloperTools"
+  - "#AI"
 ---
 
 An independent study of **pstack**, the software-engineering plugin created by poteto and published in the [cursor/plugins repository](https://github.com/cursor/plugins/tree/main/pstack), and its [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) port.

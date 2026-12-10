@@ -10,6 +10,10 @@ secondaryThemes:
   - Human validation
   - Agent security
 sourceFingerprint: 6076ec39c37c3ca72502c1a611d83496080cc3f29ee6a6d1f22978afc8280e22
+hashtags:
+  - "#AIAgents"
+  - "#CodingAgents"
+  - "#DeveloperTools"
 ---
 
 **Decision to inform:** Does Infinitary reduce coordination and review time enough to replace several manually tracked agent sessions without weakening control over code, access, and spending?

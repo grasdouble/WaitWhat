@@ -10,6 +10,10 @@ secondaryThemes:
   - Dependent types
   - Parallel programming
 sourceFingerprint: 7b87d7d4731d1b38a9bf36b966c8454c3fdad407225c83703f0ed06d88f1fe7b
+hashtags:
+  - "#ProgrammingLanguages"
+  - "#ParallelComputing"
+  - "#FunctionalProgramming"
 ---
 
 An independent study of [Bend](https://github.com/HigherOrderCO/Bend), a programming language developed by HigherOrderCO.

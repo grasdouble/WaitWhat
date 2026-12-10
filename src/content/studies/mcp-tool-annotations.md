@@ -9,6 +9,10 @@ secondaryThemes:
   - Model Context Protocol
   - Agent security
 sourceFingerprint: 84a79b41a8b5f9a67644ee8b4a42362dd90c3b2ebf28355133d418473c592c7c
+hashtags:
+  - "#MCP"
+  - "#AIAgents"
+  - "#Security"
 ---
 
 **Question:** With the tool and configuration held constant, is changing `readOnlyHint` or `destructiveHint` enough to remove confirmation before a call? This study should help determine when to automate read operations and where to require approval independently of what the server declares.

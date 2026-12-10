@@ -23,6 +23,8 @@ const studies = defineCollection({
     updated: sourceDate,
     primaryTheme: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     secondaryThemes: z.array(z.string()),
+    hashtags: z.array(z.string().regex(/^#[A-Za-z][A-Za-z0-9]{0,39}$/)).min(2).max(3)
+      .refine((tags) => new Set(tags.map((tag) => tag.toLowerCase())).size === tags.length).optional(),
     sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   }),
 });

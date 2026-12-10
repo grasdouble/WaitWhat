@@ -9,6 +9,10 @@ secondaryThemes:
   - Software architecture
   - Documentation as code
 sourceFingerprint: 508b8025c48257e9aa376a7a9976835a5198a6fb423ab015d7870ded9a8f638d
+hashtags:
+  - "#SoftwareArchitecture"
+  - "#ArchitectureDiagrams"
+  - "#DeveloperTools"
 ---
 
 **LikeC4 is for maintaining an architecture map, not discovering it automatically.** It suits a front end, back end, or full-stack system, regardless of the application stack. Its value depends less on the technologies used than on the number of boundaries and flows the team regularly needs to explain.

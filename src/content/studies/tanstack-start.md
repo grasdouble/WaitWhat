@@ -10,6 +10,10 @@ secondaryThemes:
   - Solid
   - Server-side rendering
 sourceFingerprint: 56d10a2983d70c9dda90800b9db707bcaa178ef94dc3859364c88c53402a3499
+hashtags:
+  - "#TanStack"
+  - "#ReactJS"
+  - "#WebDevelopment"
 ---
 
 **Question: when should you add TanStack Start rather than keep a SPA with TanStack Router and a separate API?** Start is worth trying for an interactive React application that also needs server-rendered HTML and UI-specific server operations. For a static site or a SPA already well served by its API, do not introduce this runtime without a concrete need.

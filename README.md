@@ -34,3 +34,11 @@ Follow [the import skill](.agents/skills/import-ideas-studies/SKILL.md) for revi
 ## Publish with GitHub Pages
 
 The workflow builds and checks the site on pushes to `main`, then deploys it to GitHub Pages. On first setup, configure the repository's Pages **Build and deployment** source to **GitHub Actions**. Set `waitwhat.grasdouble.fr` as the custom domain in the repository's Pages settings, create a DNS `CNAME` record for `waitwhat` pointing to `grasdouble.github.io`, and enable HTTPS after DNS has propagated. The workflow does not change repository Pages settings or DNS records; configure those separately in GitHub and with the DNS provider.
+
+### Announce new studies on LinkedIn
+
+After a successful deployment, the workflow announces new studies with an introduction, their descriptions, and their hashtags when available. It groups them into a LinkedIn post, deduplicating hashtags; batches that exceed LinkedIn's post limit are split. Studies published before this integration are excluded. Updates do not generate announcements.
+
+To enable announcements, add the **Share on LinkedIn** product to a [LinkedIn developer app](https://www.linkedin.com/developers/apps), authorize the personal profile with `w_member_social`, and set the repository Actions secrets `LINKEDIN_ACCESS_TOKEN` and `LINKEDIN_PERSON_URN` (in `urn:li:person:...` format). LinkedIn documents [authorization](https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow) and [retrieving the member identifier](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2). When neither secret is set, announcements are skipped; incomplete configuration fails the announcement job. Access tokens normally expire after 60 days; update the secret when renewed.
+
+The [LinkedIn publication state issue](https://github.com/grasdouble/WaitWhat/issues/2) records announced studies and prevents duplicates. If the issue is missing, publication stops rather than recreating an incomplete history. If a post's outcome is uncertain, check LinkedIn and resolve the issue using the instructions in its body. Run the deployment workflow manually to retry after fixing credentials or state. Do not delete the state issue.

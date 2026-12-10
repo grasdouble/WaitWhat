@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import YAML from 'yaml';
+import { validHashtags } from './study-hashtags.mjs';
 
 const registryRelative = '.agents/skills/import-ideas-studies/missing-studies.json';
 
@@ -159,6 +160,7 @@ function makeDocument(study, content, englishMetadata) {
     updated: study.sourceMetadata.updated,
     primaryTheme: study.primaryTheme,
     secondaryThemes: englishMetadata.secondaryThemes,
+    ...(englishMetadata.hashtags === undefined ? {} : { hashtags: englishMetadata.hashtags }),
     sourceFingerprint: study.sourceFingerprint,
   };
   if (typeof fields.title !== 'string' || typeof fields.description !== 'string' || !fields.created || !fields.updated || !Array.isArray(fields.secondaryThemes) || fields.secondaryThemes.some((value) => typeof value !== 'string')) throw new Error(`Invalid English translation metadata for ${study.sourceId}`);
@@ -179,24 +181,49 @@ function validateTranslation(study, entry) {
     || entry.secondaryThemes.some((value) => typeof value !== 'string' || !value.trim())) {
     throw new Error(`Translation for ${study.sourceId} requires English title, description, and ${sourceThemeCount(study)} secondaryThemes`);
   }
+  if (!validHashtags(entry.hashtags)) throw new Error(`Translation for ${study.sourceId} requires 2–3 distinct hashtags`);
 }
 
 async function applyPlan(root, sourceRoot, translations, ackMissing) {
   const plan = await buildPlan(root, sourceRoot);
   const entries = Array.isArray(translations) ? translations : translations.translations;
   if (!Array.isArray(entries)) throw new Error('Translation file must be a JSON array or {"translations": [...]}');
+  const metadataEntries = Array.isArray(translations) ? [] : (translations.metadataUpdates ?? []);
+  if (!Array.isArray(metadataEntries)) throw new Error('metadataUpdates must be an array');
   const byId = new Map();
   for (const entry of entries) {
     if (!entry || typeof entry.sourceId !== 'string' || typeof entry.sourceFingerprint !== 'string' || byId.has(entry.sourceId)) throw new Error('Translation entries require unique sourceId and sourceFingerprint values');
     byId.set(entry.sourceId, entry);
   }
+  const metadataById = new Map();
+  for (const entry of metadataEntries) {
+    if (!entry || typeof entry.sourceId !== 'string' || typeof entry.sourceFingerprint !== 'string' || metadataById.has(entry.sourceId) || byId.has(entry.sourceId)
+      || Object.keys(entry).some((key) => !['sourceId', 'sourceFingerprint', 'hashtags'].includes(key)) || !validHashtags(entry.hashtags)) {
+      throw new Error('Metadata updates require unique sourceId, sourceFingerprint, and 2–3 distinct hashtags');
+    }
+    metadataById.set(entry.sourceId, entry);
+  }
   const current = new Map((await scanSources(sourceRoot)).map((study) => [study.sourceId, study]));
   const writes = [];
   for (const item of plan.items) {
-    if (item.status === 'unchanged') continue;
+    const metadataUpdate = metadataById.get(item.sourceId);
+    if (item.status === 'unchanged' && !metadataUpdate) continue;
     if (item.status === 'collision') throw new Error(`Destination collision for ${item.sourceId}`);
     const study = current.get(item.sourceId);
     if (!study || study.sourceFingerprint !== item.sourceFingerprint) throw new Error(`Stale source revision for ${item.sourceId}; regenerate plan and translation`);
+    if (metadataUpdate) {
+      if (item.status !== 'unchanged' || metadataUpdate.sourceFingerprint !== study.sourceFingerprint) throw new Error(`Metadata update requires an unchanged source and current fingerprint for ${item.sourceId}`);
+      const target = path.join(root, `src/content/studies/${item.sourceId}.md`);
+      const old = await fs.readFile(target, 'utf8');
+      const frontmatter = old.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/);
+      if (!frontmatter) throw new Error(`Existing study ${item.sourceId} has no frontmatter`);
+      if (YAML.parse(frontmatter[1]).hashtags !== undefined) throw new Error(`Existing study ${item.sourceId} already has hashtags`);
+      const newline = frontmatter[0].includes('\r\n') ? '\r\n' : '\n';
+      const hashtags = YAML.stringify({ hashtags: metadataUpdate.hashtags }, { lineWidth: 0 }).trimEnd().replace(/\n/g, newline);
+      const closing = frontmatter[0].length - 3;
+      writes.push({ target, document: `${old.slice(0, closing)}${hashtags}${newline}${old.slice(closing)}` });
+      continue;
+    }
     const entry = byId.get(item.sourceId);
     if (item.status === 'moved' && !entry) {
       const old = await fs.readFile(path.join(root, `src/content/studies/${item.sourceId}.md`), 'utf8');
@@ -212,6 +239,7 @@ async function applyPlan(root, sourceRoot, translations, ackMissing) {
     writes.push({ target: path.join(root, `src/content/studies/${item.sourceId}.md`), document: makeDocument(study, entry.content, entry) });
   }
   for (const id of byId.keys()) if (!plan.items.some((item) => item.sourceId === id && item.status !== 'unchanged')) throw new Error(`Unexpected translation entry for ${id}`);
+  for (const id of metadataById.keys()) if (!plan.items.some((item) => item.sourceId === id && item.status === 'unchanged')) throw new Error(`Unexpected metadata update for ${id}`);
   const ack = new Set(ackMissing);
   for (const id of ack) if (!plan.missing.includes(id)) throw new Error(`Cannot acknowledge ${id}: it is not currently missing`);
   // Validate the entire batch before making any destination or registry changes.

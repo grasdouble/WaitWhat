@@ -23,7 +23,7 @@ async function fixture(t) {
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, 'README.md'), text);
   };
-  const translate = async (id, fingerprint, content = '## English heading\n\nEnglish body.') => applyPlan(projectRoot, sourceRoot, { translations: [{ sourceId: id, sourceFingerprint: fingerprint, title: 'English study', description: 'An English study.', secondaryThemes: ['Theme one', 'Theme two'], content }] }, []);
+  const translate = async (id, fingerprint, content = '## English heading\n\nEnglish body.') => applyPlan(projectRoot, sourceRoot, { translations: [{ sourceId: id, sourceFingerprint: fingerprint, title: 'English study', description: 'An English study.', secondaryThemes: ['Theme one', 'Theme two'], hashtags: ['#AI', '#DeveloperTools'], content }] }, []);
   return { root: projectRoot, sourceRoot, addSource, translate };
 }
 test('new source is imported through the CLI with English metadata and body', async (t) => {
@@ -38,6 +38,7 @@ test('new source is imported through the CLI with English metadata and body', as
     title: 'English study',
     description: 'An English study.',
     secondaryThemes: ['Theme one', 'Theme two'],
+    hashtags: ['#AI', '#DeveloperTools'],
     content: '## English heading\n\nEnglish body.',
   }] }));
   await execFile(process.execPath, [helperPath, 'apply', '--root', f.root, '--source-root', f.sourceRoot, '--translations', translationFile]);
@@ -45,6 +46,7 @@ test('new source is imported through the CLI with English metadata and body', as
   assert.match(imported, /title: English study/);
   assert.match(imported, /description: An English study\./);
   assert.match(imported, /secondaryThemes:[\s\S]*Theme one[\s\S]*Theme two/);
+  assert.match(imported, /hashtags:[\s\S]*#AI[\s\S]*#DeveloperTools/);
   assert.match(imported, /created: 2026-01-02/);
   assert.match(imported, /## English heading/);
   assert.doesNotMatch(imported, /Étude|Description française|# Source title/);
@@ -79,6 +81,7 @@ test('parent-only move updates theme metadata and preserves the English body', a
   await applyPlan(f.root, f.sourceRoot, { translations: [] }, []);
   const after = await readFile(target, 'utf8');
   assert.equal(after.slice(after.indexOf('---', 4) + 3), before.slice(before.indexOf('---', 4) + 3));
+  assert.match(after, /hashtags:[\s\S]*#AI[\s\S]*#DeveloperTools/);
   assert.match(after, /primaryTheme: theme-b/);
 });
 
@@ -121,12 +124,43 @@ test('source slugs and secondary-theme translation counts are validated, includi
   const f = await fixture(t);
   await f.addSource('theme-a', 'study-a', source().replace('secondary_themes: [One, Two]', 'secondary_themes: []'));
   let plan = await buildPlan(f.root, f.sourceRoot);
-  const incomplete = { translations: [{ sourceId: 'study-a', sourceFingerprint: plan.items[0].sourceFingerprint, title: 'Study', description: 'Study', secondaryThemes: ['Extra'], content: '## Study' }] };
+  const incomplete = { translations: [{ sourceId: 'study-a', sourceFingerprint: plan.items[0].sourceFingerprint, title: 'Study', description: 'Study', secondaryThemes: ['Extra'], hashtags: ['#AI', '#Tools'], content: '## Study' }] };
   await assert.rejects(() => applyPlan(f.root, f.sourceRoot, incomplete, []), /English title, description, and 0 secondaryThemes/);
-  const noThemes = { translations: [{ sourceId: 'study-a', sourceFingerprint: plan.items[0].sourceFingerprint, title: 'Study', description: 'Study', secondaryThemes: [], content: '## Study' }] };
+  const noThemes = { translations: [{ sourceId: 'study-a', sourceFingerprint: plan.items[0].sourceFingerprint, title: 'Study', description: 'Study', secondaryThemes: [], hashtags: ['#AI', '#Tools'], content: '## Study' }] };
   await applyPlan(f.root, f.sourceRoot, noThemes, []);
   const imported = await readFile(path.join(f.root, 'src/content/studies/study-a.md'), 'utf8');
   assert.match(imported, /secondaryThemes: \[\]/);
   await f.addSource('Bad Theme', 'another-study');
   await assert.rejects(() => buildPlan(f.root, f.sourceRoot), /Invalid primaryTheme slug/);
+});
+
+test('metadata-only import preserves existing text and rejects invalid or stale updates', async (t) => {
+  const f = await fixture(t);
+  await f.addSource('theme-a', 'study-a');
+  const plan = await buildPlan(f.root, f.sourceRoot);
+  await f.translate('study-a', plan.items[0].sourceFingerprint);
+  const target = path.join(f.root, 'src/content/studies/study-a.md');
+  const tagged = await readFile(target, 'utf8');
+  const old = tagged.replace(/hashtags:\n(?:  - .*\n)+/, '');
+  assert.notEqual(old, tagged);
+  await writeFile(target, old);
+  const update = { sourceId: 'study-a', sourceFingerprint: plan.items[0].sourceFingerprint, hashtags: ['#CodingAgents', '#AI'] };
+  await assert.rejects(() => applyPlan(f.root, f.sourceRoot, { translations: [], metadataUpdates: [{ ...update, sourceFingerprint: 'stale' }] }, []), /current fingerprint/);
+  await assert.rejects(() => applyPlan(f.root, f.sourceRoot, { translations: [], metadataUpdates: [{ ...update, hashtags: ['#AI', '#ai'] }] }, []), /distinct hashtags/);
+  assert.equal(await readFile(target, 'utf8'), old);
+  await applyPlan(f.root, f.sourceRoot, { translations: [], metadataUpdates: [update] }, []);
+  const updated = await readFile(target, 'utf8');
+  assert.match(updated, /hashtags:[\s\S]*#CodingAgents[\s\S]*#AI/);
+  assert.equal(updated.replace(/hashtags:\n(?:  - .*\n)+/, ''), old);
+  await assert.rejects(() => applyPlan(f.root, f.sourceRoot, { translations: [], metadataUpdates: [update] }, []), /already has hashtags/);
+});
+
+test('new translations require two or three distinct valid hashtags', async (t) => {
+  const f = await fixture(t);
+  await f.addSource('theme-a', 'study-a');
+  const plan = await buildPlan(f.root, f.sourceRoot);
+  const entry = { sourceId: 'study-a', sourceFingerprint: plan.items[0].sourceFingerprint, title: 'Study', description: 'Study', secondaryThemes: ['One', 'Two'], content: '## Study' };
+  for (const hashtags of [undefined, ['#AI'], ['AI', '#Tools'], ['#AI', '#ai'], ['#One', '#Two', '#Three', '#Four']]) {
+    await assert.rejects(() => applyPlan(f.root, f.sourceRoot, { translations: [{ ...entry, hashtags }] }, []), /distinct hashtags/);
+  }
 });

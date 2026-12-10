@@ -37,13 +37,17 @@ Run this skill only after an explicit user request. This is the only workflow au
          "title": "English page title",
          "description": "English page description",
          "secondaryThemes": ["English theme"],
+         "hashtags": ["#AI", "#DeveloperTools"],
          "content": "English Markdown body, without frontmatter or duplicate first-level title"
        }
-     ]
+     ],
+     "metadataUpdates": []
    }
    ```
 
    Include one entry for each item requiring translation; do not include unchanged or moved-only items. Translate `title`, `description`, and every `secondary_themes` string into English, preserving the list's length and order; an empty source list becomes `[]`. Keep exact source wording in code, URLs, identifiers, and proper nouns. Review the diff for every translated page.
+
+   Choose 2–3 distinct, relevant English hashtags for each translated study, including the `#` prefix and only ASCII letters and digits. Do not promise increased reach. Existing studies may omit hashtags. Only when the user explicitly requests a targeted update, add an entry to `metadataUpdates` with `sourceId`, its unchanged `sourceFingerprint`, and `hashtags`; the helper adds them without changing the existing body or other metadata. Never include a study that already has hashtags in `metadataUpdates`.
 
 3. Apply only the reviewed translation inputs. This is the only command that writes snapshots or the missing registry:
 

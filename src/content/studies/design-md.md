@@ -9,6 +9,10 @@ secondaryThemes:
   - Design systems
   - Interface generation
 sourceFingerprint: a6d085482148d389ed99ed54cc0884f8e7ee7b05e703ae182034e16f34271c5f
+hashtags:
+  - "#DesignSystems"
+  - "#AI"
+  - "#DeveloperTools"
 ---
 
 **Question:** how can design-system rules be communicated to people, coding agents, and generation tools without creating a second source of truth? Adoption is worthwhile if the document reduces inconsistencies between screens and review time. A file that repeats components without explaining when to use them mostly adds maintenance cost.
