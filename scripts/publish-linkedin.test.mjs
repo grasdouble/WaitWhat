@@ -18,7 +18,7 @@ function fixture(initial = { published: [], pending: null }) {
     getState: async () => structuredClone(state),
     setState: async (next) => { state = structuredClone(next); steps.push(structuredClone(next)); },
     prepare: async () => 'urn:li:digitalmediaAsset:test',
-    post: async (text) => { posts.push(text); },
+    post: async (text) => { posts.push(text); return `urn:li:ugcPost:${posts.length}`; },
   };
 }
 
@@ -128,15 +128,17 @@ test('a confirmed grouped post sends one notification with its studies', async (
   });
   const f = fixture();
   const studies = [study('one', 'First study'), study('two', 'Second study')];
-  await publish(f, studies, f.post, f.prepare, async (group) => {
+  await publish(f, studies, f.post, f.prepare, async (group, postId) => {
     assert.deepEqual(f.state, { published: ['one', 'two'], pending: null });
-    await notifyLinkedinPost('test-topic', group);
+    await notifyLinkedinPost('test-topic', group, postId);
   });
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url, 'https://ntfy.sh/test-topic');
   assert.equal(requests[0].method, 'POST');
   assert.match(requests[0].body, /First study/);
   assert.match(requests[0].body, /Second study/);
+  assert.equal(requests[0].headers.Click, 'https://www.linkedin.com/feed/update/urn:li:ugcPost:1/');
+  assert.match(requests[0].body, /https:\/\/www\.linkedin\.com\/feed\/update\/urn:li:ugcPost:1\//);
 });
 
 test('notification failure does not block later posts or lose confirmed state', async (t) => {
@@ -145,7 +147,7 @@ test('notification failure does not block later posts or lose confirmed state', 
   t.mock.method(console, 'warn', (message) => warnings.push(message));
   const f = fixture();
   const studies = Array.from({ length: 3 }, (_, i) => study(`study-${i}`, `${i} ${'a'.repeat(1300)}`));
-  assert.deepEqual(await publish(f, studies, f.post, f.prepare, (group) => notifyLinkedinPost('test-topic', group)), studies.map(({ sourceId }) => sourceId));
+  assert.deepEqual(await publish(f, studies, f.post, f.prepare, (group, postId) => notifyLinkedinPost('test-topic', group, postId)), studies.map(({ sourceId }) => sourceId));
   assert.equal(f.posts.length, 2);
   assert.deepEqual(f.state, { published: studies.map(({ sourceId }) => sourceId), pending: null });
   assert.equal(warnings.length, 2);
@@ -159,6 +161,39 @@ test('no notification is sent when there are no new studies or publication fails
   const failed = fixture();
   await assert.rejects(publish(failed, [study('two')], async () => { throw new Error('connection lost'); }, failed.prepare, notify), /connection lost/);
   assert.equal(notifications, 0);
+});
+
+test('each split post has its own LinkedIn link in the notification', async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, ...options });
+    return new Response(null, { status: 200 });
+  });
+  const f = fixture();
+  const studies = Array.from({ length: 3 }, (_, i) => study(`study-${i}`, `${i} ${'a'.repeat(1300)}`));
+  await publish(f, studies, f.post, f.prepare, (group, postId) => notifyLinkedinPost('test-topic', group, postId));
+  assert.deepEqual(requests.map(({ headers }) => headers.Click), [
+    'https://www.linkedin.com/feed/update/urn:li:ugcPost:1/',
+    'https://www.linkedin.com/feed/update/urn:li:ugcPost:2/',
+  ]);
+  for (const request of requests) assert.ok(request.body.endsWith(request.headers.Click));
+});
+
+test('a successful post without an identifier stays published and sends an explicit linkless notification', async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, ...options });
+    return new Response(null, { status: url.includes('ugcPosts') ? 201 : 200 });
+  });
+  const warnings = [];
+  t.mock.method(console, 'warn', (message) => warnings.push(message));
+  const f = fixture();
+  const publisher = linkedinPublisher('token', 'urn:li:person:123');
+  await publish(f, [study('one')], publisher.post, f.prepare, (group, postId) => notifyLinkedinPost('test-topic', group, postId));
+  assert.deepEqual(f.state, { published: ['one'], pending: null });
+  assert.equal(requests[1].headers.Click, undefined);
+  assert.match(requests[1].body, /Post link unavailable\./);
+  assert.match(warnings[0], /did not return a usable post identifier/);
 });
 
 test('a missing state issue stops publication without creating a replacement', async (t) => {
@@ -199,12 +234,13 @@ for (const studies of [[study('one')], [study('one'), study('two')]]) {
           uploadUrl: 'https://www.linkedin.com/dms-uploads/test', headers: { 'media-type-family': 'STILLIMAGE' },
         } },
       } });
+      if (url.includes('ugcPosts')) return new Response(null, { status: 201, headers: { 'X-RestLi-Id': 'urn:li:share:123456' } });
       return new Response(null, { status: 201 });
     });
     const f = fixture();
     const publisher = linkedinPublisher('token', 'urn:li:person:123');
-    await publish(f, studies, publisher.post, publisher.prepare);
-    assert.equal(requests.length, 3);
+    await publish(f, studies, publisher.post, publisher.prepare, (group, postId) => notifyLinkedinPost('test-topic', group, postId));
+    assert.equal(requests.length, 4);
     const registration = JSON.parse(requests[0].body).registerUploadRequest;
     assert.equal(registration.owner, 'urn:li:person:123');
     assert.deepEqual(registration.supportedUploadMechanism, ['SYNCHRONOUS_UPLOAD']);
@@ -216,6 +252,8 @@ for (const studies of [[study('one')], [study('one'), study('two')]]) {
     const content = post.specificContent['com.linkedin.ugc.ShareContent'];
     assert.equal(content.shareMediaCategory, 'IMAGE');
     assert.equal(content.media[0].media, 'urn:li:digitalmediaAsset:uploaded');
+    assert.equal(requests[3].headers.Click, 'https://www.linkedin.com/feed/update/urn:li:share:123456/');
+    assert.ok(requests[3].body.endsWith(requests[3].headers.Click));
     for (const item of studies) assert.match(content.shareCommentary.text, new RegExp(`/studies/${item.sourceId}/`));
     assert.deepEqual(f.state.published, studies.map((item) => item.sourceId));
   });

@@ -78,13 +78,13 @@ export async function publishStudies({ studies, site, getState, setState, prepar
     const ids = group.map(({ sourceId }) => sourceId);
     const image = await prepare();
     await setState({ published: current.published, pending: { ids, text } });
-    await post(text, image);
+    const postId = await post(text, image);
     current = { published: [...current.published, ...ids], pending: null };
     await setState(current);
     announced.push(...ids);
     if (notify) {
       try {
-        await notify(group);
+        await notify(group, postId);
       } catch {
         console.warn('LinkedIn post was published, but the ntfy notification failed.');
       }
@@ -132,12 +132,16 @@ async function request(url, token, options = {}) {
   return response;
 }
 
-export async function notifyLinkedinPost(topic, studies) {
+export async function notifyLinkedinPost(topic, studies, postId) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(topic)) throw new Error('Invalid ntfy topic.');
+  const postUrl = /^urn:li:(?:share|ugcPost):\d+$/.test(postId ?? '') ? `https://www.linkedin.com/feed/update/${postId}/` : null;
+  if (!postUrl) console.warn('LinkedIn did not return a usable post identifier; the notification will not include a link.');
+  const headers = { 'Title': 'Wait What? on LinkedIn', 'Content-Type': 'text/plain; charset=utf-8' };
+  if (postUrl) headers.Click = postUrl;
   const response = await fetch(`https://ntfy.sh/${topic}`, {
     method: 'POST',
-    headers: { 'Title': 'Wait What? on LinkedIn', 'Content-Type': 'text/plain; charset=utf-8' },
-    body: `New studies announced on LinkedIn:\n${studies.map(({ title }) => `- ${title}`).join('\n')}`,
+    headers,
+    body: `New studies announced on LinkedIn:\n${studies.map(({ title }) => `- ${title}`).join('\n')}\n\n${postUrl ?? 'Post link unavailable.'}`,
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw new Error(`ntfy notification failed with HTTP ${response.status}`);
@@ -169,7 +173,7 @@ export function linkedinPublisher(token, person) {
       return value.asset;
     },
     post: async (text, image) => {
-      await request('https://api.linkedin.com/v2/ugcPosts', token, {
+      const response = await request('https://api.linkedin.com/v2/ugcPosts', token, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Restli-Protocol-Version': '2.0.0' },
         body: JSON.stringify({
           author: person, lifecycleState: 'PUBLISHED',
@@ -180,6 +184,7 @@ export function linkedinPublisher(token, person) {
           visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },
         }),
       });
+      return response.headers.get('x-restli-id');
     },
   };
 }
@@ -221,7 +226,7 @@ async function main() {
   const store = await issueStore(repository, githubToken);
   const ids = await publishStudies({
     studies, site: astroConfig.site, ...store,
-    notify: topic ? (group) => notifyLinkedinPost(topic, group) : undefined,
+    notify: topic ? (group, postId) => notifyLinkedinPost(topic, group, postId) : undefined,
     ...linkedinPublisher(token, person),
   });
   console.log(ids.length ? `Announced studies: ${ids.join(', ')}` : 'No new studies to announce.');
