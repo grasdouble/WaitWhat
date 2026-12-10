@@ -7,6 +7,7 @@ import { validHashtags } from './study-hashtags.mjs';
 
 const marker = '<!-- linkedin-publication-state -->';
 const maxPostLength = 3000;
+const maxStudiesPerRun = 3;
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const introduction = 'There’s something new on Wait What? 👀';
 const automationNotice = '🤖 This announcement was posted automatically.';
@@ -68,7 +69,12 @@ export async function publishStudies({ studies, site, getState, setState, prepar
     throw new Error('A previous LinkedIn publication has an uncertain outcome. Resolve the state issue before retrying.');
   }
   const published = new Set(state.published);
-  const upcoming = studies.filter((study) => !published.has(study.sourceId));
+  const upcoming = [];
+  for (const study of studies) {
+    if (published.has(study.sourceId)) continue;
+    upcoming.push(study);
+    if (upcoming.length === maxStudiesPerRun) break;
+  }
   if (!upcoming.length) return [];
   const groups = groupStudies(upcoming, site);
   const announced = [];

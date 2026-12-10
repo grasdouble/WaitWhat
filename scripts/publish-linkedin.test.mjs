@@ -48,6 +48,20 @@ test('new studies are grouped into one post and existing studies are not announc
   assert.equal(f.posts.length, 1);
 });
 
+test('each run announces at most three new studies and leaves the rest for the next run', async () => {
+  const f = fixture({ published: ['old'], pending: null });
+  const studies = ['one', 'old', 'two', 'three', 'four', 'five'].map((id) => study(id));
+  assert.deepEqual(await publish(f, studies), ['one', 'two', 'three']);
+  assert.deepEqual(f.posts, [formatPost([studies[0], studies[2], studies[3]], site)]);
+  assert.deepEqual(f.state, { published: ['old', 'one', 'two', 'three'], pending: null });
+
+  assert.deepEqual(await publish(f, studies), ['four', 'five']);
+  assert.equal(f.posts[1], formatPost(studies.slice(4), site));
+  assert.deepEqual(f.state, { published: ['old', 'one', 'two', 'three', 'four', 'five'], pending: null });
+  assert.deepEqual(await publish(f, studies), []);
+  assert.equal(f.posts.length, 2);
+});
+
 test('a single new study is announced on its own', async () => {
   const f = fixture();
   await publish(f, [study('one', 'First study', 'A useful comparison.')]);
@@ -77,7 +91,9 @@ test('hashtag length is included when deciding whether to split a group', async 
 test('oversized batches are split without losing or repeating studies', async () => {
   const f = fixture();
   const studies = Array.from({ length: 5 }, (_, i) => study(`study-${i}`, `${i} ${'a'.repeat(1000)}`));
-  assert.deepEqual(await publish(f, studies), studies.map((item) => item.sourceId));
+  assert.deepEqual(await publish(f, studies), ['study-0', 'study-1', 'study-2']);
+  assert.equal(f.posts.length, 2);
+  assert.deepEqual(await publish(f, studies), ['study-3', 'study-4']);
   assert.equal(f.posts.length, 3);
   assert.ok(f.posts.every((post) => post.length <= 3000));
   for (const item of studies) assert.equal(f.posts.filter((post) => post.includes(`/studies/${item.sourceId}/`)).length, 1);
