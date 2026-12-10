@@ -2,17 +2,17 @@
 sourceId: pstack
 title: pstack
 description: A study of pstack and the multi-environment pstack-claude port, including OMP integration and verification workflows.
-created: 2026-11-09
-updated: 2026-12-04
+created: 2026-11-09T11:04:05Z
+updated: 2026-12-04T00:15:15Z
 primaryTheme: developer-tooling
 secondaryThemes:
   - Development agents
   - Software verification
-sourceFingerprint: 2955a04cea93f11c55a2707444dda9d6385e33609305131513a2f5f9e170dad6
 hashtags:
   - "#CodingAgents"
   - "#DeveloperTools"
   - "#AI"
+sourceFingerprint: ce49979bb1eccafb7edc640f6a50182e2aacc5b4419c4eae623cd3d4070d951c
 ---
 
 An independent study of **pstack**, the software-engineering plugin created by poteto and published in the [cursor/plugins repository](https://github.com/cursor/plugins/tree/main/pstack), and its [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) port.

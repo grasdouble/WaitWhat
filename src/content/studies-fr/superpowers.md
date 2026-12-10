@@ -2,14 +2,14 @@
 sourceId: superpowers
 title: Superpowers
 description: Évaluer Superpowers pour le cadrage, le TDD et la revue par sous-agents, face à un agent sans plugin et à BMad Method.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T22:32:32Z
+updated: 2026-12-10T22:32:32Z
 primaryTheme: ai-development-workflows
 secondaryThemes:
   - Agent Skills
   - Orchestration de sous-agents
   - TDD
-sourceFingerprint: e92670454aff728d05033595443f20082957424b6e14c310d5a06c8cdacdaabc
+sourceFingerprint: 17a8072359c025bb5a51d61eeb99de4684529edf6ff2d0590e4d5f850ae4c78a
 ---
 
 ## Question de décision

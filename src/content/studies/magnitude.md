@@ -2,8 +2,8 @@
 sourceId: magnitude
 title: Magnitude
 description: An evaluation of local MoE model inference with expert streaming between GPU, RAM and SSD, compared with Ollama and llama.cpp.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T15:35:02Z
+updated: 2026-12-10T22:38:09Z
 primaryTheme: ai-tooling
 secondaryThemes:
   - Local inference
@@ -13,7 +13,7 @@ hashtags:
   - "#LocalAI"
   - "#MoE"
   - "#Inference"
-sourceFingerprint: 38def2b85dd745a6266c923f566c84e225c7e4a77f57fa5d85519649c796920f
+sourceFingerprint: 1ecd9cf5a1597072d411e518e5905aebaedf1c1d643796523e9f236c404d610b
 ---
 
 **Question.** On a machine with limited memory, does Magnitude's expert streaming make it possible to run a more useful model than a resident model without making a coding agent too slow? This study aims to help decide whether to test Magnitude or keep Ollama or `llama.cpp`.

@@ -9,16 +9,18 @@ const isoDateString = z.string()
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
   }, 'Expected a valid ISO date');
 
-const sourceDate = z.union([z.date(), isoDateString]).transform((value) =>
-  (value instanceof Date ? value : new Date(`${value}T00:00:00Z`)).toISOString().slice(0, 10),
-);
+const studyDate = z.union([
+  isoDateString,
+  z.iso.datetime({ offset: true }).transform((value) => new Date(value).toISOString()),
+  z.date().transform((value) => value.toISOString()),
+]);
 
 const studySchema = z.object({
     sourceId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     title: z.string().min(1),
     description: z.string(),
-    created: sourceDate,
-    updated: sourceDate,
+    created: studyDate,
+    updated: studyDate,
     primaryTheme: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     secondaryThemes: z.array(z.string()),
     hashtags: z.array(z.string().regex(/^#[A-Za-z][A-Za-z0-9]{0,39}$/)).min(2).max(3)

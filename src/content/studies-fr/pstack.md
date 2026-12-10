@@ -2,13 +2,13 @@
 sourceId: pstack
 title: pstack
 description: Étude de pstack et du port multi-environnements pstack-claude, avec intégration OMP et workflows de vérification.
-created: 2026-11-09
-updated: 2026-12-04
+created: 2026-11-09T11:04:05Z
+updated: 2026-12-04T00:15:15Z
 primaryTheme: developer-tooling
 secondaryThemes:
   - Agents de développement
   - Vérification logicielle
-sourceFingerprint: 2955a04cea93f11c55a2707444dda9d6385e33609305131513a2f5f9e170dad6
+sourceFingerprint: ce49979bb1eccafb7edc640f6a50182e2aacc5b4419c4eae623cd3d4070d951c
 ---
 
 Étude indépendante de **pstack**, le plugin d’ingénierie logicielle créé par poteto et publié dans le dépôt [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack), et de son port [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude).

@@ -2,17 +2,17 @@
 sourceId: noodle
 title: Noodle
 description: Independent review of an open-source development-agent orchestration framework built around skills, written in Go.
-created: 2026-11-09
-updated: 2026-12-04
+created: 2026-11-09T11:04:05Z
+updated: 2026-12-04T01:07:00Z
 primaryTheme: ai-orchestration
 secondaryThemes:
   - Development agents
   - Backlog management
-sourceFingerprint: d7de6321fa23aba61908c8af5f5e9118e245c6539c066c01d76bd29db65f879c
 hashtags:
   - "#AIAgents"
   - "#AIOrchestration"
   - "#DeveloperTools"
+sourceFingerprint: 2221050bb030c014a8a7cb17c6f18687bfc4c0b778616ef19e1b7fcbf5199da3
 ---
 
 Independent study of [Noodle](https://github.com/poteto/noodle), an open-source agent orchestration framework built around skills, written in Go.

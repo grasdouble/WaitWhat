@@ -2,13 +2,13 @@
 sourceId: design-md
 title: DESIGN.md
 description: Comprendre le format DESIGN.md, son statut de standard, son intégration aux agents de code et la maintenance d’un fichier versionné ; comparer les catalogues réutilisables.
-created: 2026-12-05
-updated: 2026-12-05
+created: 2026-12-05T04:32:06Z
+updated: 2026-12-05T04:33:02Z
 primaryTheme: ai-tooling
 secondaryThemes:
   - Systèmes de design
   - Génération d’interfaces
-sourceFingerprint: a6d085482148d389ed99ed54cc0884f8e7ee7b05e703ae182034e16f34271c5f
+sourceFingerprint: 97821c94d0aea1b7fe60f223cf98c3573df79ce96719f9721a1234b94f2c91a3
 ---
 
 **Question :** comment transmettre les règles d’un système de design aux humains, aux agents de code et aux outils de génération sans créer une deuxième source de vérité ? L’adoption vaut le coup si le document réduit les écarts entre écrans et le temps de revue. Un fichier qui répète les composants sans expliquer quand les utiliser ajoute surtout un coût de maintenance.

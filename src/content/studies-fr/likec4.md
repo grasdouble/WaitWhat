@@ -2,13 +2,13 @@
 sourceId: likec4
 title: LikeC4
 description: Évaluer LikeC4 pour documenter l’architecture d’un front-end, d’un back-end ou d’un système full-stack.
-created: 2026-12-04
-updated: 2026-12-04
+created: 2026-12-04T12:23:41Z
+updated: 2026-12-04T12:23:41Z
 primaryTheme: developer-tooling
 secondaryThemes:
   - Architecture logicielle
   - Documentation as code
-sourceFingerprint: 508b8025c48257e9aa376a7a9976835a5198a6fb423ab015d7870ded9a8f638d
+sourceFingerprint: 977aba56576492ca909a19d21ecbdd888634ad4568062502e9067c4fed3be458
 ---
 
 **LikeC4 sert à maintenir une carte de l’architecture, pas à la découvrir automatiquement.** Il convient à un front-end, un back-end ou un système full-stack, quelle que soit la pile applicative. L’intérêt dépend moins des technologies utilisées que du nombre de frontières et de flux que l’équipe doit régulièrement expliquer.

@@ -2,14 +2,14 @@
 sourceId: infinitary
 title: Infinitary
 description: "Évaluation d’Infinitary comme poste de travail pour agents IA : délégation par cartes, contrôle des changements, retours d’usage et comparatif avec Orca."
-created: 2026-12-04
-updated: 2026-12-04
+created: 2026-12-04T12:23:41Z
+updated: 2026-12-04T12:23:41Z
 primaryTheme: ai-harness
 secondaryThemes:
   - Orchestration IA
   - Validation humaine
   - Sécurité des agents
-sourceFingerprint: 6076ec39c37c3ca72502c1a611d83496080cc3f29ee6a6d1f22978afc8280e22
+sourceFingerprint: a08c71ba885ce1ce45256b58e2c698f6e619ec174e77b4d6cf49f1d72ba2e6ec
 ---
 
 **Décision à éclairer :** Infinitary réduit-il assez le temps de coordination et de revue pour remplacer plusieurs sessions d’agents suivies à la main, sans dégrader le contrôle sur le code, les accès et les dépenses ?

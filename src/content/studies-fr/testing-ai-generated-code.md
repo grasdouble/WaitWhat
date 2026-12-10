@@ -2,14 +2,14 @@
 sourceId: testing-ai-generated-code
 title: Tester le code généré par IA
 description: Combiner TDD, tests fondés sur les risques, mutation testing et pyramide des tests pour vérifier du code généré par IA.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T15:35:02Z
+updated: 2026-12-10T15:35:02Z
 primaryTheme: testing-and-verification
 secondaryThemes:
   - Code généré par IA
   - TDD
   - Mutation testing
-sourceFingerprint: 40b4f8fe0ae6d4d8f9e6e625a260cf4e7f3bb5ede7ec7f857e0e40afef4e88e5
+sourceFingerprint: 8da65b5778ca425dc05b0ba27975ba316bd72b5f95a23e922a569cd9fc5dd12a
 ---
 
 **Question.** Quand l’IA peut produire à la fois l’implémentation et les tests, comment vérifier que les tests font respecter le contrat plutôt qu’ils ne reproduisent la même erreur ? L’étude évalue une stratégie de validation du code livré, pas le comportement probabiliste d’une fonctionnalité qui appelle elle-même un modèle.

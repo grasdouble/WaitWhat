@@ -2,17 +2,17 @@
 sourceId: mcp-tool-annotations
 title: MCP Tool Annotations and Call Approval
 description: Compare when MCP hosts use readOnlyHint and destructiveHint to request confirmation before a call.
-created: 2026-12-04
-updated: 2026-12-04
+created: 2026-12-04T01:18:46Z
+updated: 2026-12-04T01:18:46Z
 primaryTheme: ai-tooling
 secondaryThemes:
   - Model Context Protocol
   - Agent security
-sourceFingerprint: 84a79b41a8b5f9a67644ee8b4a42362dd90c3b2ebf28355133d418473c592c7c
 hashtags:
   - "#MCP"
   - "#AIAgents"
   - "#Security"
+sourceFingerprint: 9cf68ce900eca228902d562465f5cce85bda141ae2b0bef54baf9991333fb35b
 ---
 
 **Question:** With the tool and configuration held constant, is changing `readOnlyHint` or `destructiveHint` enough to remove confirmation before a call? This study should help determine when to automate read operations and where to require approval independently of what the server declares.

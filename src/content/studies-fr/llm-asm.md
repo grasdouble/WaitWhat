@@ -2,14 +2,14 @@
 sourceId: llm-asm
 title: llm.asm
 description: "Évaluation de llm.asm comme outil d’inférence locale : démarrage UEFI, API de chat, performances sur RTX 3090 et limites d’exploitation."
-created: 2026-12-09
-updated: 2026-12-09
+created: 2026-12-09T23:13:00Z
+updated: 2026-12-09T23:13:00Z
 primaryTheme: ai-tooling
 secondaryThemes:
   - Inférence GPU
   - UEFI
   - Assembleur
-sourceFingerprint: 1f99fa7885b3b7ce2fa0a1b8a6f33b6c365a8c4532462d469c63848e3910354e
+sourceFingerprint: 8ad437bd7548cab3e7538e77f4e060e2d500f3c47a6732d06b5bc9df9447dc40
 ---
 
 ## Question et décision

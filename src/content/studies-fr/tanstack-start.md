@@ -2,14 +2,14 @@
 sourceId: tanstack-start
 title: TanStack Start
 description: Évaluation du framework full-stack React et Solid, de ses frontières client-serveur et des conditions d’adoption.
-created: 2026-11-28
-updated: 2026-12-04
+created: 2026-11-28T11:30:15Z
+updated: 2026-12-04T03:39:15Z
 primaryTheme: web-frameworks
 secondaryThemes:
   - React
   - Solid
   - Rendu côté serveur
-sourceFingerprint: 56d10a2983d70c9dda90800b9db707bcaa178ef94dc3859364c88c53402a3499
+sourceFingerprint: 65ddb0a731496b41dfd9309274943a27948a85b743326f40d9c09d631cbf52c9
 ---
 
 **Question : quand ajouter TanStack Start plutôt que garder une SPA avec TanStack Router et une API séparée ?** Start mérite un essai pour une application React interactive qui a aussi besoin de HTML rendu côté serveur et d’opérations serveur propres à l’interface. Pour un site statique ou une SPA déjà bien servie par son API, ne pas introduire ce runtime sans besoin concret.

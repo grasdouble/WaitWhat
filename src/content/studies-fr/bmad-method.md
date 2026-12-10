@@ -2,14 +2,14 @@
 sourceId: bmad-method
 title: BMad Method v7
 description: Évaluer BMad Method v7.2.1, sa migration depuis la v6.12.4 et son intérêt par rapport à Superpowers.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T22:32:32Z
+updated: 2026-12-10T22:32:32Z
 primaryTheme: ai-development-workflows
 secondaryThemes:
   - Agent Skills
   - Spec-Driven Development
   - Traçabilité des exigences
-sourceFingerprint: 0935dd1f000bdd84f4a85ead40bd7bf66350b86d7e8711112c869112d763aeee
+sourceFingerprint: 9ad55eac187569e78e8fc5e1d589d8de62e44ef15a4ed6063a36fc9b8a542803
 ---
 
 **Question.** Quand les agents se relaient entre produit, architecture et développement, BMad v7 rend-il les décisions et les preuves assez faciles à retrouver pour justifier ses artefacts supplémentaires ? Pour une équipe déjà en v6, le bénéfice attendu justifie-t-il de migrer les tickets, les personnalisations et les automatisations ?

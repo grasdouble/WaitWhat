@@ -2,14 +2,14 @@
 sourceId: adversarial-code-review
 title: Adversarial Code Review
 description: Évaluer la revue d’un diff par un Critic Agent indépendant contre une Spec, en complément des tests et de la revue humaine.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T22:32:32Z
+updated: 2026-12-10T22:32:32Z
 primaryTheme: testing-and-verification
 secondaryThemes:
   - Revue de code
   - Agents IA
   - Conformité à la Spec
-sourceFingerprint: 38debedd313877298558c262f7c29ca9b3fdf8c8e0ff4a2fb9ab0db1e59c936a
+sourceFingerprint: 11e7ac23cd6f43185171534c5cdc1636ca5d0179a82f9856e042e329b1fa7941
 ---
 
 **Question.** Une session de revue séparée détecte-t-elle des écarts au contrat que les tests et l’auto-revue du Builder Agent laissent passer, à un coût de triage acceptable ? La décision est de savoir s’il faut ajouter ce contrôle à la revue habituelle, et sur quels changements.

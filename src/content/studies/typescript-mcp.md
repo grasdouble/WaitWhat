@@ -2,17 +2,17 @@
 sourceId: typescript-mcp
 title: MCP TypeScript SDK
 description: Understand how the SDK equips AI agents, verify npm figures, and decide when to prefer MCP over a CLI or direct integration.
-created: 2026-12-03
-updated: 2026-12-04
+created: 2026-12-03T21:59:35Z
+updated: 2026-12-04T00:15:15Z
 primaryTheme: ai-tooling
 secondaryThemes:
   - AI agents
   - Model Context Protocol
-sourceFingerprint: b8b9f725b6b51051c3522215d41dd7f4f8b3cf210616fd4b28750b9de13e4b67
 hashtags:
   - "#MCP"
   - "#TypeScript"
   - "#AIAgents"
+sourceFingerprint: 4a78474da1f9ac7f526fdabb905ce23a724dd54906deef643eb439c290f3b4da
 ---
 
 **Question:** when is it useful to expose a business capability to AI agents through MCP rather than having them call a CLI or API directly? The official TypeScript SDK makes it easier to create an MCP server or client. It does not improve the model itself: through its host application, it gives the model a standardized way to obtain data or trigger an operation defined by the server.

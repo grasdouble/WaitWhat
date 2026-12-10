@@ -2,8 +2,8 @@
 sourceId: adversarial-code-review
 title: Adversarial Code Review
 description: Evaluate review of a diff against a Spec by an independent Critic Agent, alongside tests and human review.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T22:32:32Z
+updated: 2026-12-10T22:32:32Z
 primaryTheme: testing-and-verification
 secondaryThemes:
   - Code review
@@ -13,7 +13,7 @@ hashtags:
   - "#CodeReview"
   - "#AIAgents"
   - "#SoftwareTesting"
-sourceFingerprint: 38debedd313877298558c262f7c29ca9b3fdf8c8e0ff4a2fb9ab0db1e59c936a
+sourceFingerprint: 11e7ac23cd6f43185171534c5cdc1636ca5d0179a82f9856e042e329b1fa7941
 ---
 
 **Question.** Does a separate review session detect contract violations that tests and the Builder Agent's self-review miss, at an acceptable triage cost? The decision is whether to add this check to the usual review, and for which changes.

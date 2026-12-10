@@ -2,18 +2,18 @@
 sourceId: infinitary
 title: Infinitary
 description: "Evaluation of Infinitary as a workspace for AI agents: delegation through cards, change control, usage feedback, and comparison with Orca."
-created: 2026-12-04
-updated: 2026-12-04
+created: 2026-12-04T12:23:41Z
+updated: 2026-12-04T12:23:41Z
 primaryTheme: ai-harness
 secondaryThemes:
   - AI orchestration
   - Human validation
   - Agent security
-sourceFingerprint: 6076ec39c37c3ca72502c1a611d83496080cc3f29ee6a6d1f22978afc8280e22
 hashtags:
   - "#AIAgents"
   - "#CodingAgents"
   - "#DeveloperTools"
+sourceFingerprint: a08c71ba885ce1ce45256b58e2c698f6e619ec174e77b4d6cf49f1d72ba2e6ec
 ---
 
 **Decision to inform:** Does Infinitary reduce coordination and review time enough to replace several manually tracked agent sessions without weakening control over code, access, and spending?

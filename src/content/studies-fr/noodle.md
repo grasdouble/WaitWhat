@@ -2,13 +2,13 @@
 sourceId: noodle
 title: Noodle
 description: Framework libre d’orchestration d’agents de développement par compétences, écrit en Go.
-created: 2026-11-09
-updated: 2026-12-04
+created: 2026-11-09T11:04:05Z
+updated: 2026-12-04T01:07:00Z
 primaryTheme: ai-orchestration
 secondaryThemes:
   - Agents de développement
   - Gestion de backlog
-sourceFingerprint: d7de6321fa23aba61908c8af5f5e9118e245c6539c066c01d76bd29db65f879c
+sourceFingerprint: 2221050bb030c014a8a7cb17c6f18687bfc4c0b778616ef19e1b7fcbf5199da3
 ---
 
 Étude indépendante de [Noodle](https://github.com/poteto/noodle), un framework libre d’orchestration d’agents par compétences, écrit en Go.

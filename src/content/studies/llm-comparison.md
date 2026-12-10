@@ -2,17 +2,17 @@
 sourceId: llm-comparison
 title: LLM provider comparison
 description: Compare the OpenAI, Anthropic, Google, and Mistral APIs by use case, quality, cost, and latency, and examine Mistral self-hosting options.
-created: 2026-12-06
-updated: 2026-12-06
+created: 2026-12-06T21:00:34Z
+updated: 2026-12-06T21:00:34Z
 primaryTheme: ai-models
 secondaryThemes:
   - Coding assistants
   - Model evaluation
-sourceFingerprint: 893f3a5764424f63c82f4e5e67e8630116b5bf591f55d31e80b9138fff3b1c85
 hashtags:
   - "#LLM"
   - "#GenerativeAI"
   - "#AI"
+sourceFingerprint: 10e43ab9257588147cac4c0ba293a15f13c399ed1614efc1f1fa63f3cd7e0a17
 ---
 
 **Question:** Which API should you choose among **OpenAI, Anthropic, Google, and Mistral** for software development, reasoning, or document analysis? This December 2026 snapshot compares their hosted offerings and examines when self-hosting Mistral is worth trying. Data on **Qwen (Alibaba), Kimi (Moonshot AI), and DeepSeek** is included [in the appendix](#appendix-qwen-kimi-and-deepseek).

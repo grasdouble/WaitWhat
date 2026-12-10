@@ -2,8 +2,8 @@
 sourceId: bmad-method
 title: BMad Method v7
 description: Evaluate BMad Method v7.2.1, its migration from v6.12.4, and how it compares with Superpowers.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T22:32:32Z
+updated: 2026-12-10T22:32:32Z
 primaryTheme: ai-development-workflows
 secondaryThemes:
   - Agent Skills
@@ -13,7 +13,7 @@ hashtags:
   - "#AgentSkills"
   - "#AIWorkflows"
   - "#RequirementsTraceability"
-sourceFingerprint: 0935dd1f000bdd84f4a85ead40bd7bf66350b86d7e8711112c869112d763aeee
+sourceFingerprint: 9ad55eac187569e78e8fc5e1d589d8de62e44ef15a4ed6063a36fc9b8a542803
 ---
 
 **Question.** When agents hand work off across product, architecture, and development, does BMad v7 make decisions and evidence easy enough to find to justify its extra artifacts? For a team already on v6, does the expected benefit justify migrating tickets, customizations, and automations?

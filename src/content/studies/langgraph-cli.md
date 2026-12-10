@@ -2,17 +2,17 @@
 sourceId: langgraph-cli
 title: LangGraph CLI
 description: "Developing and deploying AI workflows with LangGraph: use cases, resumption with human review, and adoption criteria."
-created: 2026-11-20
-updated: 2026-12-04
+created: 2026-11-20T11:04:05Z
+updated: 2026-12-04T01:07:00Z
 primaryTheme: ai-orchestration
 secondaryThemes:
   - Deployment
   - Human review
-sourceFingerprint: 84ab88bdd09ef1e1cc3d3bc8976686fc0fb68b3934d8978aa5feb3decbf56f2c
 hashtags:
   - "#LangGraph"
   - "#AIAgents"
   - "#AIWorkflows"
+sourceFingerprint: c4bc9b319fd5b508b7c9048c765d28ba82f5fda6890a47ff8e5b5ff0d78d8aed
 ---
 
 **The benefit is not making a model answer better; it is running an AI workflow as a service**, with tracked executions, saved state, and human decisions that may come after the initial request.

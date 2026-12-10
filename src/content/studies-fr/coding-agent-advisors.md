@@ -2,13 +2,13 @@
 sourceId: coding-agent-advisors
 title: Advisor dans Claude Code et Oh My Pi
 description: Comparer l’Advisor de Claude Code, l’Advisor natif d’Oh My Pi et l’extension rpiv-advisor-omp pour choisir quand mobiliser un second modèle.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T23:13:00Z
+updated: 2026-12-10T23:13:00Z
 primaryTheme: ai-harness
 secondaryThemes:
   - Revue par un second modèle
   - Orchestration IA
-sourceFingerprint: c5102bced19b7e28f508ef304a534027eb08c2681908e0beea737ed354a3b3e0
+sourceFingerprint: 48fbf579c80fe3ec7d8d4b1ced69f719d87615cc9bc5da3d95fd3197a7c9b226
 ---
 
 **Question.** Comment obtenir un second avis pendant une tâche de développement sans changer de modèle principal ? Faut-il laisser l’exécutant décider quand consulter, ou faire intervenir un relecteur à des étapes définies ?

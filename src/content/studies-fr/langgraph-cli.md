@@ -2,13 +2,13 @@
 sourceId: langgraph-cli
 title: LangGraph CLI
 description: "Développement et déploiement de workflows IA avec LangGraph : usages, reprise avec validation humaine et critères d’adoption."
-created: 2026-11-20
-updated: 2026-12-04
+created: 2026-11-20T11:04:05Z
+updated: 2026-12-04T01:07:00Z
 primaryTheme: ai-orchestration
 secondaryThemes:
   - Déploiement
   - Validation humaine
-sourceFingerprint: 84ab88bdd09ef1e1cc3d3bc8976686fc0fb68b3934d8978aa5feb3decbf56f2c
+sourceFingerprint: c4bc9b319fd5b508b7c9048c765d28ba82f5fda6890a47ff8e5b5ff0d78d8aed
 ---
 
 **Le gain n’est pas de mieux faire répondre un modèle : c’est de faire tourner un workflow IA comme un service**, avec des exécutions suivies, des états sauvegardés et des décisions humaines qui peuvent arriver après la requête initiale.

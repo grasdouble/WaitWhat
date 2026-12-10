@@ -2,17 +2,17 @@
 sourceId: likec4
 title: LikeC4
 description: Evaluate LikeC4 for documenting the architecture of a front end, back end, or full-stack system.
-created: 2026-12-04
-updated: 2026-12-04
+created: 2026-12-04T12:23:41Z
+updated: 2026-12-04T12:23:41Z
 primaryTheme: developer-tooling
 secondaryThemes:
   - Software architecture
   - Documentation as code
-sourceFingerprint: 508b8025c48257e9aa376a7a9976835a5198a6fb423ab015d7870ded9a8f638d
 hashtags:
   - "#SoftwareArchitecture"
   - "#ArchitectureDiagrams"
   - "#DeveloperTools"
+sourceFingerprint: 977aba56576492ca909a19d21ecbdd888634ad4568062502e9067c4fed3be458
 ---
 
 **LikeC4 is for maintaining an architecture map, not discovering it automatically.** It suits a front end, back end, or full-stack system, regardless of the application stack. Its value depends less on the technologies used than on the number of boundaries and flows the team regularly needs to explain.

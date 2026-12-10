@@ -2,14 +2,14 @@
 sourceId: entire
 title: Entire
 description: "Évaluation d’Entire CLI et de la forge Entire : traçabilité des sessions d’agents, revue avec Trails et compromis de stockage Git."
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T15:35:02Z
+updated: 2026-12-10T15:35:02Z
 primaryTheme: developer-tooling
 secondaryThemes:
   - Git
   - Traçabilité des agents
   - Revue de code
-sourceFingerprint: c49186d23ef2dba9546a84c9efd1eebd081fc2932a2230a27ccdaafc18e73dab
+sourceFingerprint: e3b0cd3d16b37ed9e11298425df1aeb0f7efc695c9d8ca00fc637cae80df8ef0
 ---
 
 **Question.** Peut-on retrouver l’intention et les décisions derrière un commit produit avec un agent sans migrer de forge ni élargir inutilement l’accès aux conversations ? Si la capture apporte de la valeur, est-ce que Trails ou un miroir GitHub en apportent assez pour justifier une dépendance au service hébergé ?

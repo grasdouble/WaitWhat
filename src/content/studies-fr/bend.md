@@ -2,14 +2,14 @@
 sourceId: bend
 title: Bend
 description: Langage fonctionnel de programmation parallèle avec types dépendants et preuves formelles.
-created: 2026-11-09
-updated: 2026-12-04
+created: 2026-11-09T11:04:05Z
+updated: 2026-12-04T00:15:15Z
 primaryTheme: testing-and-verification
 secondaryThemes:
   - Preuves formelles
   - Types dépendants
   - Programmation parallèle
-sourceFingerprint: 7b87d7d4731d1b38a9bf36b966c8454c3fdad407225c83703f0ed06d88f1fe7b
+sourceFingerprint: 715eed78f31a1390e859d3d8d4f69fa9cddc28013ceb921c8fc3890baf65ff71
 ---
 
 Étude indépendante de [Bend](https://github.com/HigherOrderCO/Bend), langage de programmation développé par HigherOrderCO.

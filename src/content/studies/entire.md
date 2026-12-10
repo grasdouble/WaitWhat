@@ -2,8 +2,8 @@
 sourceId: entire
 title: Entire
 description: "An evaluation of Entire CLI and the Entire forge: agent session traceability, review with Trails, and Git storage trade-offs."
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T15:35:02Z
+updated: 2026-12-10T15:35:02Z
 primaryTheme: developer-tooling
 secondaryThemes:
   - Git
@@ -13,7 +13,7 @@ hashtags:
   - "#Git"
   - "#CodingAgents"
   - "#CodeReview"
-sourceFingerprint: c49186d23ef2dba9546a84c9efd1eebd081fc2932a2230a27ccdaafc18e73dab
+sourceFingerprint: e3b0cd3d16b37ed9e11298425df1aeb0f7efc695c9d8ca00fc637cae80df8ef0
 ---
 
 **Question.** Can the intent and decisions behind an agent-produced commit be recovered without migrating code hosts or unnecessarily expanding access to conversations? If capture is useful, do Trails or a GitHub mirror add enough value to justify a dependency on the hosted service?

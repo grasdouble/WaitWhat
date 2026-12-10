@@ -2,18 +2,18 @@
 sourceId: bend
 title: Bend
 description: A functional programming language for parallel computing with dependent types and formal proofs.
-created: 2026-11-09
-updated: 2026-12-04
+created: 2026-11-09T11:04:05Z
+updated: 2026-12-04T00:15:15Z
 primaryTheme: testing-and-verification
 secondaryThemes:
   - Formal proofs
   - Dependent types
   - Parallel programming
-sourceFingerprint: 7b87d7d4731d1b38a9bf36b966c8454c3fdad407225c83703f0ed06d88f1fe7b
 hashtags:
   - "#ProgrammingLanguages"
   - "#ParallelComputing"
   - "#FunctionalProgramming"
+sourceFingerprint: 715eed78f31a1390e859d3d8d4f69fa9cddc28013ceb921c8fc3890baf65ff71
 ---
 
 An independent study of [Bend](https://github.com/HigherOrderCO/Bend), a programming language developed by HigherOrderCO.

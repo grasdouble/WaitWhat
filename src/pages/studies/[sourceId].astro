@@ -33,7 +33,11 @@ const previewImage = new URL('/study-share.png', canonicalUrl);
 
 
 function formatDate(value: string, language: 'en' | 'fr') {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+  return new Intl.DateTimeFormat(language, {
+    dateStyle: 'long',
+    timeStyle: value.length === 10 ? undefined : 'long',
+    timeZone: 'UTC',
+  }).format(new Date(value));
 }
 ---
 <SiteLayout title={`${study.data.title} — Wait What?`} description={study.data.description} canonicalUrl={canonicalUrl}>

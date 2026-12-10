@@ -2,17 +2,17 @@
 sourceId: coding-agent-advisors
 title: Advisor in Claude Code and Oh My Pi
 description: Compare Claude Code Advisor, Oh My Pi’s native Advisor and the rpiv-advisor-omp extension to decide when to call on a second model.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T23:13:00Z
+updated: 2026-12-10T23:13:00Z
 primaryTheme: ai-harness
 secondaryThemes:
   - Second-model review
   - AI orchestration
-sourceFingerprint: c5102bced19b7e28f508ef304a534027eb08c2681908e0beea737ed354a3b3e0
 hashtags:
   - "#AI"
   - "#CodingAgents"
   - "#ClaudeCode"
+sourceFingerprint: 48fbf579c80fe3ec7d8d4b1ced69f719d87615cc9bc5da3d95fd3197a7c9b226
 ---
 
 **Question.** How can you get a second opinion during a development task without changing the primary model? Should the executor decide when to consult, or should a reviewer intervene at defined stages?

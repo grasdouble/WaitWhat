@@ -2,8 +2,8 @@
 sourceId: superpowers
 title: Superpowers
 description: Evaluate Superpowers for framing, TDD, and subagent review, compared with an agent without a plugin and BMad Method.
-created: 2026-12-10
-updated: 2026-12-10
+created: 2026-12-10T22:32:32Z
+updated: 2026-12-10T22:32:32Z
 primaryTheme: ai-development-workflows
 secondaryThemes:
   - Agent Skills
@@ -13,7 +13,7 @@ hashtags:
   - "#AgentSkills"
   - "#SubagentOrchestration"
   - "#TDD"
-sourceFingerprint: e92670454aff728d05033595443f20082957424b6e14c310d5a06c8cdacdaabc
+sourceFingerprint: 17a8072359c025bb5a51d61eeb99de4684529edf6ff2d0590e4d5f850ae4c78a
 ---
 
 ## Decision question
