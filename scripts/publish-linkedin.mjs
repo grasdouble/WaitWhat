@@ -62,7 +62,7 @@ function groupStudies(studies, site) {
   return groups;
 }
 
-export async function publishStudies({ studies, site, getState, setState, prepare, post }) {
+export async function publishStudies({ studies, site, getState, setState, prepare, post, notify }) {
   const state = await getState();
   if (state.pending) {
     throw new Error('A previous LinkedIn publication has an uncertain outcome. Resolve the state issue before retrying.');
@@ -82,12 +82,18 @@ export async function publishStudies({ studies, site, getState, setState, prepar
     current = { published: [...current.published, ...ids], pending: null };
     await setState(current);
     announced.push(...ids);
+    if (notify) {
+      try {
+        await notify(group);
+      } catch {
+        console.warn('LinkedIn post was published, but the ntfy notification failed.');
+      }
+    }
   }
   return announced;
 }
 
-async function readStudies() {
-  const dir = path.join(root, 'src/content/studies');
+export async function readStudies(dir = path.join(root, 'src/content/studies')) {
   const files = (await readdir(dir)).filter((file) => file.endsWith('.md')).sort();
   return Promise.all(files.map(async (file) => {
     const source = await readFile(path.join(dir, file), 'utf8');
@@ -103,7 +109,7 @@ async function readStudies() {
 }
 
 function stateBody(state) {
-  return `${marker}\nThis issue tracks LinkedIn announcements. Do not delete it. If a publication is uncertain, check LinkedIn before editing: add published IDs to \`published\` if the post exists, then set \`pending\` to null. If the post does not exist, only set \`pending\` to null. Rerun the deployment workflow afterward.\n\n\`\`\`json\n${JSON.stringify(state, null, 2)}\n\`\`\`\n`;
+  return `${marker}\nThis issue tracks LinkedIn announcements. Do not delete it. If a publication is uncertain, check LinkedIn before editing: add published IDs to \`published\` if the post exists, then set \`pending\` to null. If the post does not exist, only set \`pending\` to null. Rerun the LinkedIn announcement workflow afterward.\n\n\`\`\`json\n${JSON.stringify(state, null, 2)}\n\`\`\`\n`;
 }
 
 function parseState(body) {
@@ -124,6 +130,17 @@ async function request(url, token, options = {}) {
   });
   if (!response.ok) throw new Error(`Request to ${new URL(url).host} failed with HTTP ${response.status}`);
   return response;
+}
+
+export async function notifyLinkedinPost(topic, studies) {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(topic)) throw new Error('Invalid ntfy topic.');
+  const response = await fetch(`https://ntfy.sh/${topic}`, {
+    method: 'POST',
+    headers: { 'Title': 'Wait What? on LinkedIn', 'Content-Type': 'text/plain; charset=utf-8' },
+    body: `New studies announced on LinkedIn:\n${studies.map(({ title }) => `- ${title}`).join('\n')}`,
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(`ntfy notification failed with HTTP ${response.status}`);
 }
 
 export function linkedinPublisher(token, person) {
@@ -193,16 +210,18 @@ export async function issueStore(repository, token) {
 }
 
 async function main() {
-  const { LINKEDIN_ACCESS_TOKEN: token, LINKEDIN_PERSON_URN: person, GITHUB_TOKEN: githubToken, GITHUB_REPOSITORY: repository } = process.env;
+  const { LINKEDIN_ACCESS_TOKEN: token, LINKEDIN_PERSON_URN: person, GITHUB_TOKEN: githubToken, GITHUB_REPOSITORY: repository, NTFY_TOPIC: topic } = process.env;
   if (!token && !person) {
     console.log('LinkedIn publication is not configured; skipping.');
     return;
   }
   if (!token || !person || !githubToken || !repository) throw new Error('LinkedIn and GitHub credentials are incomplete.');
-  const studies = await readStudies();
+  if (!topic) console.warn('ntfy notification is not configured; announcements will not generate notifications.');
+  const studies = await readStudies(process.env.STUDIES_DIR);
   const store = await issueStore(repository, githubToken);
   const ids = await publishStudies({
     studies, site: astroConfig.site, ...store,
+    notify: topic ? (group) => notifyLinkedinPost(topic, group) : undefined,
     ...linkedinPublisher(token, person),
   });
   console.log(ids.length ? `Announced studies: ${ids.join(', ')}` : 'No new studies to announce.');

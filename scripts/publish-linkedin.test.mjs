@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
-import { formatPost, issueStore, linkedinPublisher, publishStudies } from './publish-linkedin.mjs';
+import { formatPost, issueStore, linkedinPublisher, notifyLinkedinPost, publishStudies, readStudies } from './publish-linkedin.mjs';
 
 const site = 'https://waitwhat.grasdouble.fr';
 const study = (sourceId, title = sourceId, description = '', hashtags = []) => ({ sourceId, title, description, hashtags });
@@ -19,7 +22,21 @@ function fixture(initial = { published: [], pending: null }) {
   };
 }
 
-const publish = (f, studies, post = f.post, prepare = f.prepare) => publishStudies({ studies, site, getState: f.getState, setState: f.setState, prepare, post });
+const publish = (f, studies, post = f.post, prepare = f.prepare, notify) => publishStudies({ studies, site, getState: f.getState, setState: f.setState, prepare, post, notify });
+
+test('only studies from the specified deployed revision are announced', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'linkedin-studies-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const deployed = path.join(root, 'deployed');
+  const current = path.join(root, 'current');
+  await Promise.all([mkdir(deployed), mkdir(current)]);
+  await writeFile(path.join(deployed, 'published.md'), '---\nsourceId: published\ntitle: Published study\ndescription: Already deployed.\n---\n');
+  await writeFile(path.join(current, 'draft.md'), '---\nsourceId: draft\ntitle: Draft study\ndescription: Not deployed.\n---\n');
+  const f = fixture();
+  assert.deepEqual(await publish(f, await readStudies(deployed)), ['published']);
+  assert.match(f.posts[0], /Published study/);
+  assert.doesNotMatch(f.posts[0], /Draft study/);
+});
 
 test('new studies are grouped into one post and existing studies are not announced', async () => {
   const f = fixture({ published: ['old'], pending: null });
@@ -101,6 +118,47 @@ test('a failure in a later batch retains earlier confirmations and the pending b
   await assert.rejects(publish(f, studies, async () => { if (++calls === 2) throw new Error('connection lost'); }), /connection lost/);
   assert.deepEqual(f.state.published, ['study-0', 'study-1']);
   assert.deepEqual(f.state.pending.ids, ['study-2']);
+});
+
+test('a confirmed grouped post sends one notification with its studies', async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, ...options });
+    return new Response(null, { status: 200 });
+  });
+  const f = fixture();
+  const studies = [study('one', 'First study'), study('two', 'Second study')];
+  await publish(f, studies, f.post, f.prepare, async (group) => {
+    assert.deepEqual(f.state, { published: ['one', 'two'], pending: null });
+    await notifyLinkedinPost('test-topic', group);
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, 'https://ntfy.sh/test-topic');
+  assert.equal(requests[0].method, 'POST');
+  assert.match(requests[0].body, /First study/);
+  assert.match(requests[0].body, /Second study/);
+});
+
+test('notification failure does not block later posts or lose confirmed state', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 500 }));
+  const warnings = [];
+  t.mock.method(console, 'warn', (message) => warnings.push(message));
+  const f = fixture();
+  const studies = Array.from({ length: 3 }, (_, i) => study(`study-${i}`, `${i} ${'a'.repeat(1300)}`));
+  assert.deepEqual(await publish(f, studies, f.post, f.prepare, (group) => notifyLinkedinPost('test-topic', group)), studies.map(({ sourceId }) => sourceId));
+  assert.equal(f.posts.length, 2);
+  assert.deepEqual(f.state, { published: studies.map(({ sourceId }) => sourceId), pending: null });
+  assert.equal(warnings.length, 2);
+});
+
+test('no notification is sent when there are no new studies or publication fails', async () => {
+  let notifications = 0;
+  const notify = async () => { notifications++; };
+  const published = fixture({ published: ['one'], pending: null });
+  await publish(published, [study('one')], published.post, published.prepare, notify);
+  const failed = fixture();
+  await assert.rejects(publish(failed, [study('two')], async () => { throw new Error('connection lost'); }, failed.prepare, notify), /connection lost/);
+  assert.equal(notifications, 0);
 });
 
 test('a missing state issue stops publication without creating a replacement', async (t) => {
