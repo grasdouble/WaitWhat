@@ -79,6 +79,7 @@ const {
     <script is:inline>
       (() => {
         const measurementId = 'G-VQW31EMJ2K';
+        const analyticsCookie = `_ga_${measurementId.slice(2)}`;
         const storageKey = 'waitwhat-analytics-consent';
         const disableKey = `ga-disable-${measurementId}`;
         const controls = document.querySelector('.privacy-controls');
@@ -127,8 +128,9 @@ const {
           if (open && moveFocus) panel.querySelector('[data-consent="accept"]').focus();
         };
         const cleanAnalyticsCookies = () => {
-          for (const name of ['_ga', `_ga_${measurementId.slice(2)}`]) {
-            for (const domain of ['', `; domain=${window.location.hostname}`]) {
+          // GA can write cookies on the parent domain even when configured for this host.
+          for (const name of ['_ga', analyticsCookie]) {
+            for (const domain of ['', `; domain=${window.location.hostname}`, '; domain=grasdouble.fr']) {
               document.cookie = `${name}=; max-age=0; path=/${domain}; SameSite=Lax`;
             }
           }
@@ -182,6 +184,8 @@ const {
         const choice = readChoice();
         controls.hidden = false;
         if (choice === 'accepted') enableAnalytics();
+        // Clean up earlier refusals only when this site's GA cookie is still present.
+        else if (choice === 'refused' && document.cookie.split(';').some((cookie) => cookie.trimStart().startsWith(`${analyticsCookie}=`))) disableAnalytics();
         setPanelOpen(choice === null);
 
         window.addEventListener('storage', (event) => {
