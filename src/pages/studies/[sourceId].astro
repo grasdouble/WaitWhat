@@ -101,6 +101,62 @@ function formatDate(value: string, language: 'en' | 'fr') {
   })}
   </div>
   <script>
+    function youtubeEmbedUrl(href: string) {
+      let url: URL;
+      try {
+        url = new URL(href);
+      } catch {
+        return;
+      }
+      if (url.protocol !== 'https:' || url.username || url.password || url.port) return;
+
+      const path = url.pathname.replace(/\/$/, '');
+      let id: string | null | undefined;
+      switch (url.hostname) {
+        case 'youtu.be':
+          id = path.slice(1);
+          break;
+        case 'youtube.com':
+        case 'www.youtube.com':
+        case 'm.youtube.com':
+          id = path === '/watch' ? url.searchParams.get('v') : /^\/(?:shorts|live|embed)\/([^/]+)$/.exec(path)?.[1];
+          break;
+        case 'www.youtube-nocookie.com':
+          id = /^\/embed\/([^/]+)$/.exec(path)?.[1];
+          break;
+      }
+      if (!id || !/^[\w-]{11}$/.test(id)) return;
+
+      const timestamp = url.searchParams.get('start') ?? url.searchParams.get('t')
+        ?? new URLSearchParams(url.hash.slice(1)).get('t') ?? '';
+      const units = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(timestamp);
+      const seconds = /^\d+$/.test(timestamp) ? Number(timestamp)
+        : units ? Number(units[1] ?? 0) * 3600 + Number(units[2] ?? 0) * 60 + Number(units[3] ?? 0) : 0;
+      const start = Number.isSafeInteger(seconds) && seconds > 0 ? `?start=${seconds}` : '';
+      return `https://www.youtube-nocookie.com/embed/${id}${start}`;
+    }
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.study-content-body > p > a:only-child')) {
+      const paragraph = link.parentElement!;
+      if (Array.from(paragraph.childNodes).some((node) => node !== link && node.textContent?.trim())) continue;
+      const embedUrl = youtubeEmbedUrl(link.href);
+      if (!embedUrl) continue;
+
+      const french = link.closest('[data-study-version="fr"]') !== null;
+      const video = document.createElement('div');
+      video.className = 'study-video';
+      const player = document.createElement('iframe');
+      const label = link.textContent?.trim();
+      const title = french ? 'Vidéo YouTube' : 'YouTube video';
+      player.title = label ? `${title}: ${label}` : title;
+      player.loading = 'lazy';
+      player.allow = 'encrypted-media; picture-in-picture';
+      player.allowFullscreen = true;
+      player.src = embedUrl;
+      paragraph.before(video);
+      video.append(player, paragraph);
+    }
+
     const frenchBody = document.querySelector<HTMLElement>('[data-study-version="fr"] .study-content-body');
     if (frenchBody) {
       const ids = new Set<string>();
