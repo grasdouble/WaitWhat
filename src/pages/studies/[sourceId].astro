@@ -101,6 +101,19 @@ function formatDate(value: string, language: 'en' | 'fr') {
   })}
   </div>
   <script>
+    for (const version of document.querySelectorAll<HTMLElement>('[data-study-version]')) {
+      const timestamps = version.querySelectorAll<HTMLTimeElement>('.study-meta time[datetime*="T"]');
+      if (!timestamps.length) continue;
+
+      const formatter = new Intl.DateTimeFormat(version.dataset.studyVersion, {
+        dateStyle: 'long',
+        timeStyle: 'long',
+      });
+      for (const timestamp of timestamps) {
+        timestamp.textContent = formatter.format(new Date(timestamp.dateTime));
+      }
+    }
+
     function youtubeEmbedUrl(href: string) {
       let url: URL;
       try {
