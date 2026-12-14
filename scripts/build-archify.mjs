@@ -16,34 +16,44 @@ const cache = join(root, 'node_modules', '.cache');
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const identifier = '[A-Za-z][A-Za-z0-9_-]*';
 
-// Keep the native motion governor. Inline viewers additionally size to the
-// article width, rather than trying to fit the iframe height they report.
+// Keep the native motion governor and use the presentation layout in every viewer.
 const viewerOverrides = [
   ['<meta name="color-scheme" content="dark light">', '<meta name="color-scheme" content="dark">'],
-  [/<script>\s*\/\/ Resolve the theme before first paint[\s\S]*?<\/script>/g, `<script>
-for (const mode of ['embed', 'present']) {
-  if (new URLSearchParams(location.search).get(mode) === '1') {
-    document.documentElement.setAttribute('data-' + mode, 'true');
-  }
-}
-</script>`],
+  [/<script>\s*\/\/ Resolve the theme before first paint[\s\S]*?<\/script>/g,
+    "<script>document.documentElement.setAttribute('data-present', 'true');</script>"],
+  [/<button id="btn-present"[\s\S]*?<\/button>/g, ''],
+  [/<button class="diagram-guide-action" type="button" data-guide-action="present"[\s\S]*?<\/button>/g, ''],
+  [/\/\* =+\s+Presentation Stage — a shareable, viewport-filling live view\.[\s\S]*?\n    \}\)\(\);/g, ''],
+  ["        if (action === 'present') return Archify.presentation.enter();\n", ''],
+  ["          f: 'present',\n", ''],
+  ["      } else if (e.key === 'f' || e.key === 'F') {\n        e.preventDefault();\n        Archify.presentation.toggle();\n", ''],
+  ["      } else if (e.key === 'Escape' && Archify.presentation.active()) {\n        e.preventDefault();\n        Archify.presentation.exit();\n", ''],
   [/<button id="btn-theme"[\s\S]*?<\/button>/g, ''],
   [/\/\* =+\s+Theme toggle — persists to localStorage, respects system pref[\s\S]*?\n    \}\)\(\);/g, ''],
   [/<span><kbd>T<\/kbd>[^<]+<\/span>/g, ''],
   ["        if (action === 'theme') return Archify.theme.toggle();\n", ''],
   ["          t: 'theme',\n", ''],
   ["      } else if (e.key === 't' || e.key === 'T') {\n        e.preventDefault();\n        Archify.theme.toggle();\n", ''],
-  ['Keyboard: T toggles theme, S cycles style', 'Keyboard: S cycles style'],
+  [/<div class="preset-wrap">[\s\S]*?\n      <\/div>\n    <\/div>/g, ''],
+  [/\/\* =+\s+Visual style try-on — one topology, four bundled presets\.[\s\S]*?\n    \}\)\(\);/g, ''],
+  [', :scope > .toolbar-group > .preset-wrap > #btn-preset', ''],
+  ["        if (Archify.preset && Archify.preset.isOpen()) Archify.preset.close(false);\n", ''],
+  ['        if (action === \'preset\') return Archify.preset.cycle();\n', ''],
+  ["          s: 'preset',\n", ''],
+  [/<span><kbd>S<\/kbd>[^<]+<\/span>/g, ''],
+  ["      if (Archify.preset && Archify.preset.isOpen() && e.key !== 'Escape' && e.key !== 's' && e.key !== 'S') {\n        Archify.preset.close(false);\n      }\n", ''],
+  ["      } else if (e.key === 's' || e.key === 'S') {\n        e.preventDefault();\n        Archify.preset.cycle();\n", ''],
+  ["      } else if (e.key === 'Escape' && Archify.preset.isOpen()) {\n        e.preventDefault();\n        Archify.preset.close(true);\n", ''],
+  ['Keyboard: T toggles theme, S cycles style, F toggles the stage, E opens export.', 'Keyboard: E opens export.'],
   ["readerPaused = readStored() !== 'live';", "readerPaused = readStored() === 'still';"],
   ["if (readerPaused) localStorage.removeItem(STORAGE_KEY);", "if (readerPaused) localStorage.setItem(STORAGE_KEY, 'still');"],
-  ['shell && diagram && svg && (ratio >= WIDE_RATIO || measuredHeightFit) &&',
-    "shell && diagram && svg && !html.hasAttribute('data-waitwhat-inline') && (ratio >= WIDE_RATIO || measuredHeightFit) &&"],
   ['</head>', `<style>
-html[data-waitwhat-inline] { scrollbar-width: none; }
-html[data-waitwhat-inline] body { min-height: 0; }
-html[data-waitwhat-inline] .diagram-container[data-wide-diagram="true"] > svg { min-width: 0; }
+html[data-present="true"]:not([data-embed="true"]) .diagram-container[data-wide-diagram="true"] > svg {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
 </style>
-<script src="../archify-inline.js"></script>
 </head>`],
 ];
 const overrideKey = viewerOverrides.map(([original, replacement]) => [String(original), replacement]);
@@ -198,7 +208,7 @@ function diagrams(markdown) {
 await mkdir(directory, { recursive: true });
 await mkdir(cache, { recursive: true });
 const manifest = {};
-const outputs = new Set();
+const outputs = new Map();
 const staging = await mkdtemp(join(cache, 'archify-build-'));
 try {
   for (const [language, collection] of [['en', 'studies'], ['fr', 'studies-fr']]) {
@@ -223,8 +233,10 @@ try {
         }
         const meta = { title, feedback_links: false, visual_preset: 'signal-flow' };
         const name = `${language}-${hash(JSON.stringify([meta, diagram, archifyVersion, overrideKey])).slice(0, 20)}.html`;
+        const destination = join(directory, name);
         const candidate = { ...diagram, meta: { ...meta, output: name } };
-        if (!await stat(join(directory, name)).catch(() => undefined)) {
+        let html;
+        if (!await stat(destination).catch(() => undefined)) {
           await writeFile(join(staging, 'candidate.json'), JSON.stringify(candidate));
           try {
             execFileSync(process.execPath, [cli, 'render', diagram.diagram_type, 'candidate.json', name], { cwd: staging, stdio: 'pipe' });
@@ -236,11 +248,20 @@ try {
             continue;
           }
           const rendered = join(staging, name);
-          await writeFile(rendered, configureViewer(await readFile(rendered, 'utf8')));
-          await rename(rendered, join(directory, name));
+          html = configureViewer(await readFile(rendered, 'utf8'));
+          await writeFile(rendered, html);
+          await rename(rendered, destination);
         }
-        entries.push({ source: source.trim(), name });
-        outputs.add(name);
+        let aspect = outputs.get(name);
+        if (aspect === undefined) {
+          html ??= await readFile(destination, 'utf8');
+          const viewBox = html.match(/<div class="diagram-container"[^>]*>\s*<svg viewBox="([^"]+)"/)?.[1];
+          const [, , width, height] = viewBox?.trim().split(/\s+/).map(Number) ?? [];
+          if (!(width > 0 && height > 0)) throw new Error(`Missing Archify diagram dimensions in ${name}`);
+          aspect = height / width;
+          outputs.set(name, aspect);
+        }
+        entries.push({ source: source.trim(), name, aspect });
       }
     }
   }
