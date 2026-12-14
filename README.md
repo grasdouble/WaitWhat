@@ -21,6 +21,12 @@ pnpm preview
 
 `pnpm check` runs Astro's project checks. Search is built with the site; the source homepage and study pages remain browseable without JavaScript.
 
+## Study diagrams
+
+Keep Mermaid fences in the Ideas source. `pnpm dev` and `pnpm build` convert supported flowcharts and sequences to self-contained Archify viewers for both languages. Viewers use a dark theme, default to the **Signal Flow** style, and start in **Live** unless reduced motion is enabled. Click **Live** to pause, or open the diagram in a separate tab for more space. The Mermaid version remains available below the viewer; unsupported syntax stays in Mermaid.
+
+`pnpm install --frozen-lockfile` installs the Archify CLI version recorded in the lockfile. Generated viewers are not committed. After importing or changing diagrams during development, run `pnpm diagrams` and reload the page.
+
 ## Import studies
 
 The Ideas source is a sibling checkout. From this repository, preview the import plan with:

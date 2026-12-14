@@ -28,6 +28,9 @@ const versions = [
   { language: 'fr' as const, study: french, ...frenchRendered },
 ];
 const hasMermaid = versions.some(({ study: entry }) => /^(?:`{3,}|~{3,})\s*mermaid\b/im.test(entry.body!));
+type ArchifyManifest = Record<string, ({ source: string; name: string } | null)[]>;
+const manifests = import.meta.glob<ArchifyManifest>('/src/generated/archify-manifest.json', { eager: true, import: 'default' });
+const archifyDiagrams = manifests['/src/generated/archify-manifest.json'] ?? {};
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const previewImage = new URL('/study-share.png', canonicalUrl);
 
@@ -90,7 +93,7 @@ function formatDate(value: string, language: 'en' | 'fr') {
               {entry.data.updated !== entry.data.created && <><dt>{language === 'fr' ? 'Mise à jour' : 'Updated'}</dt><dd><time datetime={entry.data.updated}>{formatDate(entry.data.updated, language)}</time></dd></>}
             </dl>
           </article>
-          <div class="study-content-body">
+          <div class="study-content-body" data-archify={JSON.stringify(archifyDiagrams[`${language}/${entry.id}`] ?? [])}>
             <Content />
           </div>
           <StudyShare {...shareProps} placement="footer" />
@@ -266,49 +269,100 @@ function formatDate(value: string, language: 'en' | 'fr') {
   </script>
   {hasMermaid && (
     <script>
-      import mermaid from 'mermaid';
-
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'strict',
-        theme: 'base',
-        themeVariables: {
-          background: '#10191b',
-          primaryColor: '#172326',
-          primaryTextColor: '#e4ede7',
-          primaryBorderColor: '#79d3ae',
-          lineColor: '#9fb6ae',
-          secondaryColor: '#213234',
-          tertiaryColor: '#172326',
-        },
+      const loadMermaid = () => import('mermaid').then(({ default: mermaid }) => {
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          theme: 'base',
+          themeVariables: {
+            background: '#10191b',
+            primaryColor: '#172326',
+            primaryTextColor: '#e4ede7',
+            primaryBorderColor: '#79d3ae',
+            lineColor: '#9fb6ae',
+            secondaryColor: '#213234',
+            tertiaryColor: '#172326',
+          },
+        });
+        return mermaid;
       });
+      let mermaidPromise: ReturnType<typeof loadMermaid> | undefined;
       let nextDiagram = 0;
-      const renderDiagrams = async () => {
-        const language = document.documentElement.dataset.language;
-        const version = document.querySelector<HTMLElement>(`[data-study-version="${language}"]`);
-        if (!version) return;
-        const diagrams = version.querySelectorAll<HTMLElement>(
-          '.study-content-body pre[data-language="mermaid"], .study-content-body pre > code.language-mermaid',
-        );
-        for (const diagram of diagrams) {
-          const pre = diagram.matches('pre') ? diagram : diagram.parentElement;
-          const code = diagram.matches('pre') ? diagram.querySelector('code') : diagram;
-          if (!pre || !code || pre.dataset.mermaidRendering) continue;
-          pre.dataset.mermaidRendering = 'true';
-          const index = ++nextDiagram;
-          try {
-            const { svg } = await mermaid.render(`waitwhat-diagram-${index}`, code.textContent ?? '');
-            const wrapper = document.createElement('div');
-            wrapper.className = 'mermaid';
-            wrapper.setAttribute('role', 'img');
-            wrapper.setAttribute('aria-label', `${language === 'fr' ? 'Diagramme' : 'Diagram'} ${index}`);
-            wrapper.innerHTML = svg;
-            pre.replaceWith(wrapper);
-          } catch {
-            // Keep the original escaped code block available when rendering fails.
-          }
+      const diagramFrames = new Map<MessageEventSource, HTMLIFrameElement>();
+      window.addEventListener('message', (event) => {
+        if (event.origin !== 'null' || !event.source || event.data?.type !== 'waitwhat:archify-height') return;
+        const frame = diagramFrames.get(event.source);
+        const { height } = event.data;
+        if (frame && Number.isInteger(height) && height > 0 && height <= 16384) {
+          frame.style.setProperty('--diagram-height', `${height}px`);
         }
-      };
+      });
+
+      async function renderMermaid(pre: HTMLElement, source: string, title: string) {
+        const index = ++nextDiagram;
+        try {
+          const mermaid = await (mermaidPromise ??= loadMermaid());
+          const { svg } = await mermaid.render(`waitwhat-diagram-${index}`, source);
+          const wrapper = document.createElement('div');
+          wrapper.className = 'mermaid';
+          wrapper.setAttribute('role', 'img');
+          wrapper.setAttribute('aria-label', title);
+          wrapper.innerHTML = svg;
+          pre.replaceWith(wrapper);
+        } catch {
+          // Keep the original escaped source when rendering fails.
+        }
+      }
+
+      function renderDiagrams() {
+        const language = document.documentElement.dataset.language;
+        const body = document.querySelector<HTMLElement>(`[data-study-version="${language}"] .study-content-body`);
+        if (!body) return;
+        const outputs = JSON.parse(body.dataset.archify ?? '[]') as ({ source: string; name: string } | null)[];
+        const diagrams = body.querySelectorAll<HTMLElement>('pre[data-language="mermaid"], pre > code.language-mermaid');
+        const blocks = new Set([...diagrams].map((diagram) => diagram.closest('pre')));
+        for (const [index, pre] of [...blocks].entries()) {
+          const code = pre?.querySelector('code');
+          if (!pre || !code || pre.dataset.diagramRendering) continue;
+          pre.dataset.diagramRendering = 'true';
+          const source = code.textContent?.trim() ?? '';
+          const title = `${language === 'fr' ? 'Diagramme' : 'Diagram'} ${index + 1}`;
+          const asset = outputs.find((output) => output?.source === source);
+          if (!asset) {
+            void renderMermaid(pre, source, title);
+            continue;
+          }
+
+          const figure = document.createElement('figure');
+          figure.className = 'study-diagram';
+          figure.setAttribute('data-pagefind-ignore', '');
+          const frame = document.createElement('iframe');
+          frame.title = `${title} — Archify`;
+          frame.loading = 'lazy';
+          frame.setAttribute('sandbox', 'allow-scripts allow-downloads');
+          const url = `${import.meta.env.BASE_URL}archify/${asset.name}`;
+          frame.src = `${url}?waitwhat-inline`;
+          const fullSize = document.createElement('a');
+          fullSize.href = url;
+          fullSize.target = '_blank';
+          fullSize.rel = 'noopener';
+          fullSize.textContent = language === 'fr' ? 'Ouvrir en plein écran' : 'Open full-size diagram';
+          const fallback = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = language === 'fr' ? 'Version Mermaid' : 'Mermaid version';
+          fallback.append(summary);
+          fallback.addEventListener('toggle', () => {
+            if (fallback.open && !pre.dataset.mermaidRequested) {
+              pre.dataset.mermaidRequested = 'true';
+              void renderMermaid(pre, source, title);
+            }
+          });
+          figure.append(frame, fullSize, fallback);
+          pre.replaceWith(figure);
+          if (frame.contentWindow) diagramFrames.set(frame.contentWindow, frame);
+          fallback.append(pre);
+        }
+      }
       window.addEventListener('waitwhat:languagechange', renderDiagrams);
       renderDiagrams();
     </script>
