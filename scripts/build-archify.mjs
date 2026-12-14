@@ -16,12 +16,25 @@ const cache = join(root, 'node_modules', '.cache');
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const identifier = '[A-Za-z][A-Za-z0-9_-]*';
 
+const newTabLabels = { en: 'Open diagram in a new tab', fr: 'Ouvrir le diagramme dans un nouvel onglet' };
+
 // Keep the native motion governor and use the presentation layout in every viewer.
 const viewerOverrides = [
   ['<meta name="color-scheme" content="dark light">', '<meta name="color-scheme" content="dark">'],
   [/<script>\s*\/\/ Resolve the theme before first paint[\s\S]*?<\/script>/g,
-    "<script>document.documentElement.setAttribute('data-present', 'true');</script>"],
-  [/<button id="btn-present"[\s\S]*?<\/button>/g, ''],
+    `<script>
+document.documentElement.setAttribute('data-present', 'true');
+if (window.parent !== window) document.documentElement.setAttribute('data-waitwhat-embedded', '');
+</script>`],
+  [/<button id="btn-present"[\s\S]*?<\/button>/g, `<a id="open-diagram" href="" target="_blank" rel="noopener"
+       aria-label="[OPEN DIAGRAM LABEL]" title="[OPEN DIAGRAM LABEL]">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 3h6v6m0-6-8 8m-1-6H4v11h11v-4"/>
+      </svg>
+    </a>`],
+  [':scope > .toolbar-group > button,', ':scope > .toolbar-group > button, :scope > .toolbar-group > #open-diagram,'],
+  ["event.target.closest('button'));", "event.target.closest('button, a'));"],
   [/<button class="diagram-guide-action" type="button" data-guide-action="present"[\s\S]*?<\/button>/g, ''],
   [/\/\* =+\s+Presentation Stage — a shareable, viewport-filling live view\.[\s\S]*?\n    \}\)\(\);/g, ''],
   ["        if (action === 'present') return Archify.presentation.enter();\n", ''],
@@ -59,6 +72,19 @@ const viewerOverrides = [
   ["readerPaused = readStored() !== 'live';", "readerPaused = readStored() === 'still';"],
   ["if (readerPaused) localStorage.removeItem(STORAGE_KEY);", "if (readerPaused) localStorage.setItem(STORAGE_KEY, 'still');"],
   ['</head>', `<style>
+.toolbar #open-diagram { display: none; }
+html[data-waitwhat-embedded] .toolbar #open-diagram {
+  display: inline-grid;
+  place-items: center;
+  align-self: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: var(--text);
+  border-radius: 0.5rem;
+}
+.toolbar #open-diagram:hover,
+.toolbar #open-diagram:focus-visible { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.toolbar #open-diagram:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 html[data-present="true"]:not([data-embed="true"]) .diagram-container[data-wide-diagram="true"] > svg {
   width: 100%;
   height: 100%;
@@ -69,7 +95,7 @@ html[data-present="true"]:not([data-embed="true"]) .diagram-container[data-wide-
 ];
 const overrideKey = viewerOverrides.map(([original, replacement]) => [String(original), replacement]);
 
-function configureViewer(html) {
+function configureViewer(html, newTabLabel) {
   for (const [original, replacement, expected = 1] of viewerOverrides) {
     const matches = typeof original === 'string'
       ? html.split(original).length - 1
@@ -79,7 +105,7 @@ function configureViewer(html) {
     }
     html = html.replace(original, replacement);
   }
-  return html;
+  return html.replaceAll('[OPEN DIAGRAM LABEL]', newTabLabel);
 }
 
 class UnsupportedDiagram extends Error {}
@@ -243,7 +269,8 @@ try {
           continue;
         }
         const meta = { title, feedback_links: false, visual_preset: 'signal-flow' };
-        const name = `${language}-${hash(JSON.stringify([meta, diagram, archifyVersion, overrideKey])).slice(0, 20)}.html`;
+        const newTabLabel = newTabLabels[language];
+        const name = `${language}-${hash(JSON.stringify([meta, diagram, archifyVersion, overrideKey, newTabLabel])).slice(0, 20)}.html`;
         const destination = join(directory, name);
         const candidate = { ...diagram, meta: { ...meta, output: name } };
         let html;
@@ -259,7 +286,7 @@ try {
             continue;
           }
           const rendered = join(staging, name);
-          html = configureViewer(await readFile(rendered, 'utf8'));
+          html = configureViewer(await readFile(rendered, 'utf8'), newTabLabel);
           await writeFile(rendered, html);
           await rename(rendered, destination);
         }

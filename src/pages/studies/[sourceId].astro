@@ -330,7 +330,6 @@ function formatDate(value: string, language: 'en' | 'fr') {
   {hasMermaid && (
     <script define:vars={{ baseUrl: import.meta.env.BASE_URL }}>
       // Reserve the viewer before the deferred Mermaid bundle or iframe can load.
-
       function mountDiagrams() {
         const language = document.documentElement.dataset.language === 'fr' ? 'fr' : 'en';
         const body = document.querySelector(`[data-study-version="${language}"] .study-content-body`);
@@ -356,19 +355,13 @@ function formatDate(value: string, language: 'en' | 'fr') {
           frame.title = `${title} — Archify`;
           frame.style.setProperty('--diagram-aspect', String(asset.aspect));
           frame.loading = 'lazy';
-          frame.setAttribute('sandbox', 'allow-scripts');
-          const url = `${baseUrl}archify/${asset.name}`;
-          frame.src = url;
-          const fullSize = document.createElement('a');
-          fullSize.href = url;
-          fullSize.target = '_blank';
-          fullSize.rel = 'noopener';
-          fullSize.textContent = language === 'fr' ? 'Ouvrir en plein écran' : 'Open full-size diagram';
+          frame.setAttribute('sandbox', 'allow-scripts allow-popups');
+          frame.src = `${baseUrl}archify/${asset.name}`;
           const fallback = document.createElement('details');
           const summary = document.createElement('summary');
           summary.textContent = language === 'fr' ? 'Version Mermaid' : 'Mermaid version';
           fallback.append(summary);
-          figure.append(frame, fullSize, fallback);
+          figure.append(frame, fallback);
           pre.replaceWith(figure);
           fallback.append(pre);
         }

@@ -23,7 +23,7 @@ pnpm preview
 
 ## Study diagrams
 
-Keep Mermaid fences in the Ideas source. `pnpm dev` and `pnpm build` convert supported flowcharts and sequences to self-contained Archify viewers for both languages. Viewers use presentation mode with the dark **Signal Flow** style and start in **Live** unless reduced motion is enabled. Click **Live** to pause, or open the diagram in a separate tab for more space. The Mermaid version remains available below the viewer; unsupported syntax stays in Mermaid.
+Keep Mermaid fences in the Ideas source. `pnpm dev` and `pnpm build` convert supported flowcharts and sequences to self-contained Archify viewers for both languages. Viewers use presentation mode with the dark **Signal Flow** style and start in **Live** unless reduced motion is enabled. Click **Live** to pause, or use the button beside it to open the diagram in a new tab. The Mermaid version remains available below the viewer; unsupported syntax stays in Mermaid.
 
 `pnpm install --frozen-lockfile` installs the Archify CLI version recorded in the lockfile. Generated viewers are not committed. After importing or changing diagrams during development, run `pnpm diagrams` and reload the page.
 
