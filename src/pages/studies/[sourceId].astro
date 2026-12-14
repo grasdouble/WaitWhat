@@ -356,7 +356,7 @@ function formatDate(value: string, language: 'en' | 'fr') {
           frame.title = `${title} — Archify`;
           frame.style.setProperty('--diagram-aspect', String(asset.aspect));
           frame.loading = 'lazy';
-          frame.setAttribute('sandbox', 'allow-scripts allow-downloads');
+          frame.setAttribute('sandbox', 'allow-scripts');
           const url = `${baseUrl}archify/${asset.name}`;
           frame.src = url;
           const fullSize = document.createElement('a');

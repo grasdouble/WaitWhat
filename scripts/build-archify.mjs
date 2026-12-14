@@ -44,7 +44,18 @@ const viewerOverrides = [
   ["      if (Archify.preset && Archify.preset.isOpen() && e.key !== 'Escape' && e.key !== 's' && e.key !== 'S') {\n        Archify.preset.close(false);\n      }\n", ''],
   ["      } else if (e.key === 's' || e.key === 'S') {\n        e.preventDefault();\n        Archify.preset.cycle();\n", ''],
   ["      } else if (e.key === 'Escape' && Archify.preset.isOpen()) {\n        e.preventDefault();\n        Archify.preset.close(true);\n", ''],
-  ['Keyboard: T toggles theme, S cycles style, F toggles the stage, E opens export.', 'Keyboard: E opens export.'],
+  [/<div class="export-wrap">[\s\S]*?\n      <\/div>\n    <\/div>/g, ''],
+  [/\/\* =+\s+Export — Share Card \/ PNG \/ JPEG \/ WebP \/ SVG \/ WebM and clipboard[\s\S]*?\n    \}\)\(\);/g, ''],
+  [', :scope > .export-wrap > #btn-export', ''],
+  [', #btn-export, #export-menu', ''],
+  [/        if \(Archify\.exportMenu && Archify\.exportMenu\.isOpen\(\)\) Archify\.exportMenu\.close\(false\);\n/g, '', 3],
+  [/        if \(Archify\.exportMenu && typeof Archify\.exportMenu\.syncReachShare === 'function'\) \{\n          Archify\.exportMenu\.syncReachShare\(\);\n        \}\n/g, '', 2],
+  [/        if \(Archify\.exportMenu && typeof Archify\.exportMenu\.syncRouteShare === 'function'\) Archify\.exportMenu\.syncRouteShare\(\);\n/g, '', 2],
+  ["        if (action === 'export') return Archify.exportMenu.open();\n", ''],
+  ["          e: 'export',\n", ''],
+  [/<span><kbd>E<\/kbd>[^<]+<\/span>/g, ''],
+  ["      } else if (e.key === 'e' || e.key === 'E') {\n        e.preventDefault();\n        if (!Archify.exportMenu.isOpen()) Archify.exportMenu.open();\n", ''],
+  ['Keyboard: T toggles theme, S cycles style, F toggles the stage, E opens export. ', ''],
   ["readerPaused = readStored() !== 'live';", "readerPaused = readStored() === 'still';"],
   ["if (readerPaused) localStorage.removeItem(STORAGE_KEY);", "if (readerPaused) localStorage.setItem(STORAGE_KEY, 'still');"],
   ['</head>', `<style>
@@ -59,11 +70,11 @@ html[data-present="true"]:not([data-embed="true"]) .diagram-container[data-wide-
 const overrideKey = viewerOverrides.map(([original, replacement]) => [String(original), replacement]);
 
 function configureViewer(html) {
-  for (const [original, replacement] of viewerOverrides) {
+  for (const [original, replacement, expected = 1] of viewerOverrides) {
     const matches = typeof original === 'string'
       ? html.split(original).length - 1
       : [...html.matchAll(original)].length;
-    if (matches !== 1) {
+    if (matches !== expected) {
       throw new Error(`Archify Viewer template changed; review the override for ${original}`);
     }
     html = html.replace(original, replacement);
