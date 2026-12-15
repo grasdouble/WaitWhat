@@ -65,13 +65,12 @@ const {
     <slot />
     <section class="privacy-controls shell" aria-label="Privacy settings" data-aria-en="Privacy settings" data-aria-fr="Paramètres de confidentialité" data-pagefind-ignore hidden>
       <div class="privacy-panel" id="privacy-panel" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span data-lang="en">Your privacy</span><span data-lang="fr">Votre vie privée</span></h2>
+        <h2 id="privacy-title" tabindex="-1"><span data-lang="en">Optional audience measurement</span><span data-lang="fr">Mesure d’audience facultative</span></h2>
         <p class="privacy-message" role="status" aria-live="polite" hidden></p>
-        <p><span data-lang="en">We use Google Analytics to understand how people browse Wait What? It measures visits and page views. Analytics is optional.</span><span data-lang="fr">Nous utilisons Google Analytics pour comprendre comment les visiteurs consultent Wait What?. Cet outil mesure les visites et les pages vues. L’analytique est facultative.</span></p>
-        <p><span data-lang="en">You can change your choice at any time using Privacy settings.</span><span data-lang="fr">Vous pouvez modifier votre choix à tout moment dans les paramètres de confidentialité.</span></p>
+        <p><span data-lang="en">Google Analytics helps us see which studies are read most. You can read every study without enabling it and change your choice at any time in Privacy settings.</span><span data-lang="fr">Google Analytics nous aide à savoir quelles études sont les plus consultées. Vous pouvez lire toutes les études sans l’activer et modifier votre choix à tout moment via « Confidentialité ».</span></p>
         <div class="privacy-actions">
-          <button class="privacy-button" type="button" data-consent="accept"><span data-lang="en">Accept analytics</span><span data-lang="fr">Accepter l’analytique</span></button>
-          <button class="privacy-button" type="button" data-consent="refuse"><span data-lang="en">Refuse analytics</span><span data-lang="fr">Refuser l’analytique</span></button>
+          <button class="privacy-button" type="button" data-consent="accept"><span data-lang="en">Allow audience measurement</span><span data-lang="fr">Autoriser la mesure d’audience</span></button>
+          <button class="privacy-button" type="button" data-consent="refuse"><span data-lang="en">Decline audience measurement</span><span data-lang="fr">Refuser la mesure d’audience</span></button>
         </div>
       </div>
       <button class="privacy-settings" type="button" aria-controls="privacy-panel" aria-expanded="false" data-aria-en="Privacy settings" data-aria-fr="Paramètres de confidentialité"><span data-lang="en">Privacy settings</span><span data-lang="fr">Confidentialité</span></button>
@@ -125,7 +124,7 @@ const {
           panel.hidden = !open;
           settings.hidden = open;
           settings.setAttribute('aria-expanded', String(open));
-          if (open && moveFocus) panel.querySelector('[data-consent="accept"]').focus();
+          if (open && moveFocus) panel.querySelector('#privacy-title').focus();
         };
         const cleanAnalyticsCookies = () => {
           // GA can write cookies on the parent domain even when configured for this host.
