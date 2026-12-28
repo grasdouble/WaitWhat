@@ -3,7 +3,7 @@ sourceId: rattle
 title: Rattle
 description: "A study of Anthropic’s systems language: AnTT contracts, verified compilation down to the x86-64 Linux binary, and the limits of its guarantees."
 created: 2026-12-19T21:21:19Z
-updated: 2026-12-19T21:25:02Z
+updated: 2026-12-28T22:58:02Z
 primaryTheme: testing-and-verification
 secondaryThemes:
   - Systems languages
@@ -12,7 +12,7 @@ hashtags:
   - "#FormalVerification"
   - "#SystemsProgramming"
   - "#Compilers"
-sourceFingerprint: 5c26a7e1ba2fa066ad6503fa1fee90b334024f674f38fca3eabcdbe403acf395
+sourceFingerprint: 73ecea51549402ddccb438c55f32b5d47844bc1358fc5fddbe4dbfffb788aeb2
 ---
 
 **Question:** what does an executable verified with Rattle guarantee, and do those guarantees justify trying the language rather than sticking with Rust and its usual tools?
@@ -55,6 +55,8 @@ The functional proof applies to the MIR (*Mid-level Intermediate Representation*
 | `--unproved` build | No guarantee provided by Rattle. | Do not equate this mode with a verified build, even if the program does not use `unsafe`. |
 
 The [threat model ([3])](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md) details the trusted base: AnTT, the front end, the compiler driver, the build rules and the x86/Linux model, among others. Correspondence with the real machine is tested, not proved. The backend has a proof, but the `rattle` executable used to compile is not itself verified ([2], [3]).
+
+The authors also report known holes: the front end silently miscompiles some programs, and those programs can still pass verification; AnTT has accepted false statements, notably because of stale caches. In addition, a program that immediately overflows its stack satisfies any contract: the proof is no substitute for running it ([3]).
 
 ## What `exprc` shows
 

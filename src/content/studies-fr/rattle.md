@@ -3,12 +3,12 @@ sourceId: rattle
 title: Rattle
 description: "Étude du langage système d’Anthropic : contrats AnTT, compilation vérifiée jusqu’au binaire x86-64 Linux et limites des garanties."
 created: 2026-12-19T21:21:19Z
-updated: 2026-12-19T21:25:02Z
+updated: 2026-12-28T22:58:02Z
 primaryTheme: testing-and-verification
 secondaryThemes:
   - Langages systèmes
   - Compilation vérifiée
-sourceFingerprint: 5c26a7e1ba2fa066ad6503fa1fee90b334024f674f38fca3eabcdbe403acf395
+sourceFingerprint: 73ecea51549402ddccb438c55f32b5d47844bc1358fc5fddbe4dbfffb788aeb2
 ---
 
 **Question :** que garantit un exécutable vérifié avec Rattle, et ces garanties justifient-elles d’essayer le langage plutôt que de conserver Rust et ses outils habituels ?
@@ -51,6 +51,8 @@ La preuve fonctionnelle porte sur la MIR (*Mid-level Intermediate Representation
 | Build `--unproved` | Aucune garantie fournie par Rattle. | Ne pas assimiler ce mode à un build vérifié, même si le programme n’emploie pas `unsafe`. |
 
 Le [modèle de menace ([3])](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md) détaille la base de confiance : AnTT, le front end, le pilote du compilateur, les règles de build et le modèle x86/Linux, entre autres. La correspondance avec la machine réelle est testée, pas démontrée. Le backend a une preuve, mais l’exécutable `rattle` utilisé pour compiler n’est pas lui-même vérifié ([2], [3]).
+
+Les auteurs signalent aussi des failles connues : le front end compile mal certains programmes sans le signaler, et ces programmes peuvent quand même passer la vérification ; AnTT a déjà accepté des énoncés faux, notamment à cause de caches périmés. De plus, un programme qui déborde immédiatement sa pile satisfait n’importe quel contrat : la preuve ne remplace pas l’exécution ([3]).
 
 ## Ce que montre `exprc`
 
