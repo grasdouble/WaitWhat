@@ -63,178 +63,19 @@ const {
       initializeLanguage();
     </script>
     <slot />
-    <section class="privacy-controls shell" aria-label="Privacy settings" data-aria-en="Privacy settings" data-aria-fr="Paramètres de confidentialité" data-pagefind-ignore hidden>
-      <div class="privacy-panel" id="privacy-panel" aria-labelledby="privacy-title">
-        <h2 id="privacy-title" tabindex="-1"><span data-lang="en">Optional audience measurement</span><span data-lang="fr">Mesure d’audience facultative</span></h2>
-        <p class="privacy-message" role="status" aria-live="polite" hidden></p>
-        <p><span data-lang="en">Google Analytics helps us see which studies are read most. You can read every study without enabling it and change your choice at any time in Privacy settings.</span><span data-lang="fr">Google Analytics nous aide à savoir quelles études sont les plus consultées. Vous pouvez lire toutes les études sans l’activer et modifier votre choix à tout moment via « Confidentialité ».</span></p>
-        <div class="privacy-actions">
-          <button class="privacy-button" type="button" data-consent="accept"><span data-lang="en">Allow audience measurement</span><span data-lang="fr">Autoriser la mesure d’audience</span></button>
-          <button class="privacy-button" type="button" data-consent="refuse"><span data-lang="en">Decline audience measurement</span><span data-lang="fr">Refuser la mesure d’audience</span></button>
-        </div>
-      </div>
-      <button class="privacy-settings" type="button" aria-controls="privacy-panel" aria-expanded="false" data-aria-en="Privacy settings" data-aria-fr="Paramètres de confidentialité"><span data-lang="en">Privacy settings</span><span data-lang="fr">Confidentialité</span></button>
-    </section>
+    <footer class="site-footer shell" data-pagefind-ignore>
+      <a href="#" data-patoune-privacy><span data-lang="en">Audience measurement</span><span data-lang="fr">Mesure d’audience</span></a>
+    </footer>
     <script is:inline>
-      (() => {
-        const measurementId = 'G-VQW31EMJ2K';
-        const analyticsCookie = `_ga_${measurementId.slice(2)}`;
-        const storageKey = 'waitwhat-analytics-consent';
-        const disableKey = `ga-disable-${measurementId}`;
-        const controls = document.querySelector('.privacy-controls');
-        const panel = document.querySelector('#privacy-panel');
-        const message = document.querySelector('.privacy-message');
-        const settings = document.querySelector('.privacy-settings');
-        let isEnabled = false;
-        const messages = {
-          en: {
-            accept: 'Your choice could not be saved. Analytics is enabled only for this page.',
-            refuse: 'Your choice could not be saved. Analytics has been stopped for this page only.',
-          },
-          fr: {
-            accept: 'Votre choix n’a pas pu être enregistré. L’analytique est activée uniquement pour cette page.',
-            refuse: 'Votre choix n’a pas pu être enregistré. L’analytique a été désactivée uniquement pour cette page.',
-          },
-        };
-        let messageKey = null;
-        let analyticsScript = null;
-        const updatePrivacyMessage = () => {
-          if (messageKey && message) message.textContent = messages[document.documentElement.dataset.language === 'fr' ? 'fr' : 'en'][messageKey];
-        };
-        window.addEventListener('waitwhat:languagechange', updatePrivacyMessage);
-        if (window.location.protocol !== 'https:' || window.location.hostname !== 'waitwhat.grasdouble.fr' || !controls || !panel || !message || !settings) return;
-
-        const readChoice = () => {
-          try {
-            const value = window.localStorage.getItem(storageKey);
-            return value === 'accepted' || value === 'refused' ? value : null;
-          } catch {
-            return null;
-          }
-        };
-        const setChoice = (value) => {
-          try {
-            window.localStorage.setItem(storageKey, value);
-            return true;
-          } catch {
-            return false;
-          }
-        };
-        const setPanelOpen = (open, moveFocus = false) => {
-          panel.hidden = !open;
-          settings.hidden = open;
-          settings.setAttribute('aria-expanded', String(open));
-          if (open && moveFocus) panel.querySelector('#privacy-title').focus();
-        };
-        const cleanAnalyticsCookies = () => {
-          // GA can write cookies on the parent domain even when configured for this host.
-          for (const name of ['_ga', analyticsCookie]) {
-            for (const domain of ['', `; domain=${window.location.hostname}`, '; domain=grasdouble.fr']) {
-              document.cookie = `${name}=; max-age=0; path=/${domain}; SameSite=Lax`;
-            }
-          }
-        };
-        const disableAnalytics = () => {
-          window[disableKey] = true;
-          if (analyticsScript) {
-            analyticsScript.remove();
-            analyticsScript = null;
-          }
-          isEnabled = false;
-          cleanAnalyticsCookies();
-        };
-        const enableAnalytics = () => {
-          if (isEnabled) return;
-          isEnabled = true;
-          window[disableKey] = false;
-          window.dataLayer = window.dataLayer || [];
-          window.gtag = function gtag() { window.dataLayer.push(arguments); };
-          window.gtag('consent', 'default', {
-            analytics_storage: 'denied',
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            ad_personalization: 'denied',
-          });
-          window.gtag('consent', 'update', {
-            analytics_storage: 'granted',
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            ad_personalization: 'denied',
-          });
-          const pageUrl = `${window.location.origin}${window.location.pathname}`;
-          window.gtag('js', new Date());
-          window.gtag('config', measurementId, {
-            send_page_view: false,
-            page_location: pageUrl,
-            page_referrer: '',
-            cookie_domain: window.location.hostname,
-            allow_google_signals: false,
-            allow_ad_personalization_signals: false,
-          });
-          window.gtag('event', 'page_view', {
-            page_location: pageUrl,
-            page_referrer: '',
-          });
-          analyticsScript = document.createElement('script');
-          analyticsScript.async = true;
-          analyticsScript.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
-          document.head.append(analyticsScript);
-        };
-        const choice = readChoice();
-        controls.hidden = false;
-        if (choice === 'accepted') enableAnalytics();
-        // Clean up earlier refusals only when this site's GA cookie is still present.
-        else if (choice === 'refused' && document.cookie.split(';').some((cookie) => cookie.trimStart().startsWith(`${analyticsCookie}=`))) disableAnalytics();
-        setPanelOpen(choice === null);
-
-        window.addEventListener('storage', (event) => {
-          if (event.key !== storageKey) return;
-          if (event.newValue === 'accepted') {
-            enableAnalytics();
-            setPanelOpen(false);
-          } else {
-            const wasEnabled = isEnabled;
-            disableAnalytics();
-            setPanelOpen(event.newValue === null);
-            if (wasEnabled) window.location.reload();
-          }
-        });
-        window.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape' && !panel.hidden && readChoice()) {
-            setPanelOpen(false);
-            settings.focus();
-          }
-        });
-        controls.addEventListener('click', (event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest('.privacy-settings')) {
-            setPanelOpen(true, true);
-            return;
-          }
-          const action = target.closest('[data-consent]')?.getAttribute('data-consent');
-          if (action !== 'accept' && action !== 'refuse') return;
-          const previousChoice = readChoice();
-          const saved = setChoice(action === 'accept' ? 'accepted' : 'refused');
-          if (action === 'accept') {
-            enableAnalytics();
-          } else {
-            disableAnalytics();
-          }
-          if (saved) {
-            messageKey = null;
-            message.hidden = true;
-            setPanelOpen(false);
-            settings.focus();
-            if (action === 'refuse' && previousChoice === 'accepted') window.location.reload();
-          } else {
-            messageKey = action;
-            updatePrivacyMessage();
-            message.hidden = false;
-            setPanelOpen(true);
-          }
-        });
-      })();
+      // A refusal given to the former consent banner stays a refusal. Read once, so that it can be lifted.
+      try {
+        const formerChoice = 'waitwhat-analytics-consent';
+        if (window.localStorage.getItem(formerChoice) === 'refused') window.localStorage.setItem('patoune:waitwhat:objected', '1');
+        window.localStorage.removeItem(formerChoice);
+      } catch {
+        // Without storage the measurement records nothing.
+      }
     </script>
+    <script is:inline src="https://patoune.grasdouble.fr/patoune.js" data-site="waitwhat" defer></script>
   </body>
 </html>
