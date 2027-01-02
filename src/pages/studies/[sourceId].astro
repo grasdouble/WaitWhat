@@ -161,16 +161,29 @@ function formatDate(value: string, language: 'en' | 'fr') {
       const french = link.closest('[data-study-version="fr"]') !== null;
       const video = document.createElement('div');
       video.className = 'study-video';
-      const player = document.createElement('iframe');
       const label = link.textContent?.trim();
       const title = french ? 'Vidéo YouTube' : 'YouTube video';
-      player.title = label ? `${title}: ${label}` : title;
-      player.loading = 'lazy';
-      player.allow = 'encrypted-media; picture-in-picture';
-      player.allowFullscreen = true;
-      player.src = embedUrl;
+      // YouTube receives the visitor's address and may store data: only once the visitor asks for the video.
+      const load = document.createElement('button');
+      load.type = 'button';
+      for (const text of french
+        ? ['▶ Charger la vidéo YouTube', 'YouTube recevra votre adresse IP et pourra enregistrer des données dans votre navigateur.']
+        : ['▶ Load the YouTube video', 'YouTube will receive your IP address and may store data in your browser.']) {
+        const line = document.createElement('span');
+        line.textContent = text;
+        load.append(line);
+      }
+      load.addEventListener('click', () => {
+        const player = document.createElement('iframe');
+        player.title = label ? `${title}: ${label}` : title;
+        player.allow = 'encrypted-media; picture-in-picture';
+        player.allowFullscreen = true;
+        player.src = embedUrl;
+        load.replaceWith(player);
+        player.focus();
+      });
       paragraph.before(video);
-      video.append(player, paragraph);
+      video.append(load, paragraph);
     }
 
     const frenchBody = document.querySelector<HTMLElement>('[data-study-version="fr"] .study-content-body');

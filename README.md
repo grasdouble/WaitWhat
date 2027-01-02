@@ -37,6 +37,12 @@ node scripts/import-ideas-studies.mjs plan --root .
 
 Follow [the import skill](.agents/skills/import-ideas-studies/SKILL.md) for reviewing translations and applying the plan. Review the resulting content diff before publication.
 
+## Audience and third parties
+
+The site measures its audience with [Patoune](https://patoune.grasdouble.fr), which needs no consent banner: `SiteLayout.astro` loads its script with the key `waitwhat`, and the footer link marked `data-patoune-privacy` opens its privacy window. A refusal given to the former Google Analytics banner is carried over as an objection.
+
+Nothing else is requested from third parties while reading: fonts are served by the site, and a YouTube video loads only once the visitor asks for it.
+
 ## Publish with GitHub Pages
 
 The workflow builds and checks the site on pushes to `main`, then deploys it to GitHub Pages. On first setup, configure the repository's Pages **Build and deployment** source to **GitHub Actions**. Set `waitwhat.grasdouble.fr` as the custom domain in the repository's Pages settings, create a DNS `CNAME` record for `waitwhat` pointing to `grasdouble.github.io`, and enable HTTPS after DNS has propagated. The workflow does not change repository Pages settings or DNS records; configure those separately in GitHub and with the DNS provider.
